@@ -12,7 +12,7 @@ If you find yourself reading the entire repository, stop - you have misread this
 file.** A startup routine that demands more reading than fits in your head is the
 same failure as no routine at all.
 
-## Step 1 - read these five things, in this order
+## Step 1 - read these six things, in this order
 
 1. `AGENTS.md` - the rules you work under. All of it.
 2. `README.md` - what this repository is and how to run it.
@@ -24,6 +24,8 @@ same failure as no routine at all.
    this file will not exist until one is built; that is expected, not a broken read.
 5. `docs/adr/`, if it exists - list the files, read the titles, and read in full only
    the ones that govern what you are about to touch.
+
+6. `docs/lessons.md`, if it exists - what already went wrong here. One line each.
 
 Do NOT read every rule file in `rules/` now. Each one says at the top when it
 applies. Load it at the moment you are about to do the thing it governs. That is the

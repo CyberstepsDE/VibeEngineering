@@ -6,6 +6,18 @@ checked in is everything that stays true no matter what you build: the rules the
 agent reads, the review agents that check its work, the commands that verify every
 change, and the automation that runs those commands for you.
 
+It is not only for software:
+
+| You want to | Start with |
+| --- | --- |
+| Learn how this works | `/onboarding` |
+| Build an app | `/grill-me`, then `/cross-review` before each merge |
+| Research a question and decide | `/research` |
+| Make a web page, or improve how one looks | `/original-web-design`; `/superdesign` for drafts on a canvas |
+| Put a company's or your own knowledge and decisions in order | `/knowledge-base` |
+| Make a text sound like a person wrote it | `/humanizer` |
+| Turn something you do often into a skill | `/skill-shaper` |
+
 You bring the idea. The agent asks you questions about it, writes a short plan,
 and builds it inside this structure, one verified step at a time.
 
@@ -26,6 +38,8 @@ Every tracked file, and why it is there:
 │   ├── do-exactly-what-was-asked.md   - build what was asked; a doubt is a question, not an improvement
 │   ├── coding-standards.md            - shape of the code: one module, one job, one home per rule
 │   ├── secrets.md                     - nothing secret ever touches version control
+│   ├── documentation.md               - what gets written down, where, and how a lesson becomes a rule or a check
+│   ├── working-with-agents.md         - briefs, proof, how much freedom, handing over
 │   ├── review-calibration.md          - what a review finding is worth, and how to decline one
 │   └── what-checks-prove.md           - what a green check does and does not tell you
 ├── .claude/
@@ -33,10 +47,12 @@ Every tracked file, and why it is there:
 │   ├── agents/                        - the team of subagents
 │   │   ├── reviewer.md                - review pass 1 of 2: attacks the logic
 │   │   ├── security-reviewer.md       - review pass 2 of 2: security holes only
+│   │   ├── critic.md                  - checks another agent's finished work against its brief
 │   │   ├── researcher.md              - checks facts against live sources before they get written
 │   │   └── ux-reviewer.md             - walks a UI change as a first-time user
 │   ├── hooks/
 │   │   ├── no-main-commit.sh          - blocks a commit on the main branch (Claude Code only)
+│   │   ├── subagent-rules.sh          - gives every subagent the rules that must hold (Claude Code)
 │   │   └── critical-thinking-reminder.sh - a short reminder on every message (Claude Code and Codex)
 │   └── skills/                        - named routines you trigger by typing their name
 │       ├── onboarding/SKILL.md        - /onboarding: a guided first session for somebody new here
@@ -44,12 +60,18 @@ Every tracked file, and why it is there:
 │       ├── grill-me/SKILL.md          - /grill-me: the agent interviews you before building
 │       ├── cross-review/SKILL.md      - /cross-review: the two review passes on the committed branch
 │       ├── save/SKILL.md              - /save: write down what happened for the next session
+│       ├── research/SKILL.md          - /research: compare options with dated sources, end in one recommendation
+│       ├── knowledge-base/            - /knowledge-base: an interview, then a linked base of knowledge and decisions, with a link checker
+│       ├── superdesign/               - design drafts on superdesign.dev (outside service, needs an account there)
+│       ├── original-web-design/       - design from the subject, not from a default look; readability measured
+│       ├── humanizer/                 - /humanizer: rewrite text that sounds like a machine wrote it
+│       ├── skill-shaper/              - make a new skill, or fix one that fires on the wrong request
 │       ├── grill-with-docs/, grilling/ - interview that also records decisions and terms
 │       ├── codebase-design/           - vocabulary for designing deep modules
 │       ├── domain-modeling/           - glossary and decision records
 │       ├── improve-codebase-architecture/ - find modules worth deepening
 │       ├── diagnosing-bugs/           - a reproducible failing loop before any theory, then the fix, with a regression test where one can reach the bug
-│       └── THIRD_PARTY.md             - the six skills above come from mattpocock/skills (MIT)
+│       └── THIRD_PARTY.md             - which skills come from other authors, from where, and under which license
 ├── .agents                            - a symlink to .claude, so other agent tools find the same config
 ├── .codex/hooks.json                  - the same critical-thinking reminder for Codex (trust it once with /hooks)
 ├── .githooks/                         - git hooks for every tool and person, enabled by npm ci in a git checkout
@@ -72,7 +94,8 @@ Every tracked file, and why it is there:
 ├── tests/                             - one placeholder test per harness, named as something to delete
 │   ├── placeholder.test.ts            - unit (Vitest)
 │   ├── placeholder.browser.test.ts    - browser (Playwright)
-│   └── hooks/                         - fixtures for the commit guard, the push hook, the verdict reader and the Codex reminder; keep them
+│   ├── knowledge-base.test.ts         - fixtures for the knowledge base checker; keep it
+│   └── hooks/                         - fixtures for the commit guard, the push hook, the verdict reader, the Codex reminder and the subagent rules; keep them
 ├── index.html, vite.config.ts         - Vite app shell
 ├── tsconfig*.json, eslint.config.js   - TypeScript strict + ESLint, zero warnings allowed
 ├── playwright.config.ts               - browser test setup
@@ -203,8 +226,9 @@ hook it carries.
 Both passes return **SHIP** or **NO-SHIP** with findings. NO-SHIP findings go
 back to the author; the reviewer re-reads the fix. Both verdicts, and the reason
 for any declined finding, go where the merge is recorded: the pull request, or
-the merge commit message of a local project. Two more agents help but gate
-nothing: `researcher.md` checks a fact against the live source before it gets
+the merge commit message of a local project. Three more agents help but gate
+nothing: `critic.md` checks another agent's finished work against its brief,
+`researcher.md` checks a fact against the live source before it gets
 written down, and `ux-reviewer.md` walks a UI change as a person seeing the
 screen for the first time.
 
@@ -223,6 +247,8 @@ Honesty about which rules have teeth:
 | `npm run verify` green on every change | `.github/workflows/ci.yml` runs it on every pull request | **Runs server-side, once the project is on GitHub; a local project has no CI.** A red check is a visible signal on the PR; whether it may merge anyway depends on your repository's branch protection settings. |
 | Load context before acting | SessionStart hook prints "run /start first" | **Reminds only.** |
 | Think before changing anything | A short reminder on every message, in Claude Code (`settings.json`) and Codex (`.codex/hooks.json`) | **Reminds only.** Codex runs it after you trust the project's hooks once with `/hooks`. |
+| Subagents get the rules | SubagentStart hook `.claude/hooks/subagent-rules.sh` | **Delivers, does not enforce, in Claude Code only.** The built-in Explore and Plan agents start without `AGENTS.md`; this gives them the short version. In other tools the brief has to carry it. |
+| Decisions and lessons are written down | `/save` asks for them, `/start` reads them back | **Convention.** |
 | No force push | `.claude/settings.json` denies `git push --force ...` | **Blocks in Claude Code**, for that spelling only. `--force-with-lease` (your own branch, after a rebase) stays allowed. |
 | Everything else in `AGENTS.md` and `rules/` | The agent reading it | **Convention.** It binds by being read, which is why `AGENTS.md` is short. |
 

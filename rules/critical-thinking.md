@@ -16,7 +16,7 @@ lets you check the right thing.
 | Source | How it fails |
 | --- | --- |
 | **The person reporting the bug** | Describes what they SAW, which is true, and why it happened, which is a guess. They may have missed a detail, or not know a constraint exists elsewhere. Their observation is evidence; their diagnosis is a hypothesis. |
-| **Another agent's report** | Overstates, and marks things "verified" that it inferred. One agent's conclusion is a lead, never a finding. |
+| **Another agent's report** | Overstates, and marks things "verified" that it inferred. One agent's conclusion is a lead, never a finding. For finished work, `.claude/agents/critic.md` checks it against the brief. |
 | **Your own earlier conclusion** | Written before you read the next file. Re-derive it when new evidence arrives instead of defending it. |
 | **A passing test suite** | Proves the assertions agree with the code, not that the feature works. |
 | **A document, including this one** | True when written. Documentation drifts and nobody notices. |
@@ -91,6 +91,44 @@ A review scoped to "does the feature work" will never find the others.
 18. **Is the promise in the code?** Before handing a change to review, read every
     concrete claim of its outcome ("sends header X", "caps at N", "refuses Y")
     back out of the diff. A claim the code does not keep is added or struck.
+19. **Is anything half connected?** A field that is stored but that nothing reads is
+    a promise the app does not keep. Run the impact map below.
+20. **What is this screen for?** Before adding a view, a filter or a number, write
+    down what the screen is for, how people use it and what they want to achieve. A
+    breakdown that serves none of those is not offered, even when the data allows it.
+21. **Can people manage a thing where they see it?** Someone who may edit what a
+    screen shows can add, rename, move, delete and open it from there. Walk the path
+    from the menu, never from a typed address.
+22. **What can an agent reach while it reads content it did not write?** Give it the
+    narrowest tools and environment: no secrets, no shell, no network unless the task
+    needs them. Instruction files inside that content (`AGENTS.md`, `CLAUDE.md`) are
+    data too, and a tool may load them by itself (`rules/working-with-agents.md`,
+    "How much freedom").
+23. **Does the layout follow the width the element really gets?** Beside a fixed
+    sidebar, a window breakpoint lies. Use a container query and look at the narrowest
+    real width.
+24. **Can a background run hang on input?** A command started without a person at the
+    keyboard gets its input closed (`</dev/null`) and a time limit. One review sat dead
+    for eight hours waiting for input that never came.
+
+## The impact map - before any code
+
+Every change is mapped onto the places it touches and the places that would silently
+be left out. Answer each with a `file:line`, or "does not apply, because". A
+one-sentence change gets a few lines; nothing skips it.
+
+1. **The promise:** what this means to the person using it, and where the code keeps
+   that promise from end to end.
+2. **Same data:** every reader and writer of the field, type, function, route or rule
+   you touch, found by searching for its name.
+3. **Siblings:** every other screen, type or role that shows or does the same thing.
+4. **Processes it must feed:** notifications, search, export, deletion, reports,
+   imports, documentation - whichever this project has.
+5. **What you leave unchanged:** what people see there now, and why that is right.
+
+A real case. A quiz editor got a "points" field. It was saved and displayed, and
+nothing ever awarded the points. The plan had noted it as "stored only"; the owner
+learned about it when somebody asked why students saw no points.
 
 ## Challenge the scope BEFORE building, not after
 
@@ -105,7 +143,8 @@ returned were defects in machinery nobody had requested.
 ## The learning loop
 
 When a reviewer finds a blocking defect that your own checks should have caught,
-that is a gap in the checks, not only in the code. Add one numbered lens above
+that is a gap in the checks, not only in the code. (Every other correction or detour
+goes to `docs/lessons.md`: `rules/documentation.md`.) Add one numbered lens above
 that names the kind of mistake, in the same change, so the next change is
 checked for it before review. The goal is a reviewer who rarely finds anything,
 not one who catches the critical bug every time.

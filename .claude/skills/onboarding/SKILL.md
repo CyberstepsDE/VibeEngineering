@@ -78,6 +78,12 @@ commits and the hooks need git, and walk them through the clone in `README.md`
    online, is a later choice (Station 4), never a step of this onboarding.
 
 3. Check the branch and state: `git branch --show-current`, `git status --short`.
+4. Ask what they want to do first, because the rest depends on it: build an app,
+   research a question, make a web page, or put their own or their company's
+   knowledge in order. Software goes through every station. For the other three,
+   Station 1, the tools and logins of Station 2 that they will use, Stations 3 and
+   6, and the secrets part of Station 5 are enough; then close and start
+   `/research`, `/original-web-design` or `/knowledge-base` with them.
 
 ## Station 1 - what this repository is
 
@@ -93,8 +99,9 @@ and 8.
 3. **Two gates come first**: LESS IS MORE (nothing unnecessary) and FACTS ONLY (no
    claim without a source). Everything else ranks below them.
 4. **Skills** are named routines they can call: `/start`, `/save`, `/grill-me`,
-   `/cross-review`, `/diagnosing-bugs`, `/grill-with-docs`, `/codebase-design`
-   and this one.
+   `/cross-review`, `/diagnosing-bugs`, `/research`, `/original-web-design`,
+   `/knowledge-base`, `/humanizer`, `/grill-with-docs`, `/codebase-design` and this
+   one. The table at the top of `README.md` says which one fits which job.
 5. **Any application, local first.** The template does not care what they build
    or where it will run. The finished example lives on the template's `example`
    branch; `docs/LAB.md` is one worked project that goes online with GitHub and
@@ -240,6 +247,11 @@ Read `rules/secrets.md` and `rules/review-calibration.md`.
 - `AGENTS.md` (always read), `rules/` (one topic each), `docs/adr/` (settled
   decisions, once there are any), `GLOSSARY.md` (the project's terms, once there
   are any), `WORK_LOG.md` (what each session did, written by `/save`).
+- `docs/lessons.md`: corrections, mistakes and detours, one line each. One that comes
+  back becomes a check, a skill or a rule, after they say yes
+  (`rules/documentation.md`). This is how the agent gets better at their work.
+- A folder of documents and decisions about their company or their own life is a
+  separate knowledge base, not this repository: `/knowledge-base` builds it with them.
 - A document is a second-class source; running code wins (`rules/facts-only.md`).
   When the agent finds a doc wrong, it fixes it in the same change.
 - `docs/DEPLOYMENT.md` the day they want the project online; `docs/LAB.md` for a

@@ -53,6 +53,27 @@ If you catch yourself writing a condition about elapsed time, about who holds
 something, or about what happens when two people overlap: stop. Ask whether the
 overlap has ever been observed. If not, delete the condition.
 
+## Fewer steps for the person
+
+The rule covers what people see, not only code. Build every flow with the fewest
+screens, clicks, approvals, warnings and explanatory texts that reach the result.
+
+- No "are you sure", warning, extra view or help text that nobody asked for. One
+  exception: an action that destroys something and cannot be undone gets one
+  confirmation.
+- Opening a thing shows the thing. An extra mode is one button on that screen, not a
+  chain of screens.
+- A list the person picks from shows every valid choice, not only the ones already in
+  use.
+
+## Delete what is done
+
+A finished migration, import or one-off script goes, together with its tests, in the
+same change or the next one. So does the code of a plan that was dropped, and a switch
+nobody needs any more: before you make an old switch more precise, ask whether it
+should still exist. Clean up what your own change orphaned. Dead code outside your
+change: report it, do not remove it.
+
 ## Speed is part of correctness
 
 A reported bug means people are waiting. Ship the smallest fix that ends the waiting,

@@ -57,7 +57,16 @@ Those go in `docs/adr/` as their own short file - context, decision, alternative
 considered, consequences - not buried in the work log. **A decision recorded only in
 a work log will be lost, and then quietly re-decided differently.**
 
-## Step 4 - commit, if there is code to commit
+**Then the lessons** (`rules/documentation.md`). Go back over the session: where did the
+person correct you, what failed twice, what took far longer than it should, what did a
+subagent report under "Friction"? One line each in `docs/lessons.md`; raise the count
+when it is already there. For anything seen twice, propose the change that would prevent
+it, and let the person decide.
+
+**And the requests.** List what the person asked for in this session and mark each one:
+done (with the evidence), in progress, or not done (with why).
+
+## Step 4 - commit, if there is something to commit
 
 ```bash
 git switch -c <branch-name>   # if you are still on the main branch

@@ -30,6 +30,7 @@ ADDED on the way to the code.
   values and the parts you decided were not the point - which were the point.
 - They ask for a comment box. It ships with a category picker, a severity, a status
   workflow and a second table.
+- They ask you to fix the formatting of a text. It comes back with the wording changed.
 - They ask for one menu. It ships with a second one "just for this screen".
 
 The tell is a sentence in your own head: *"it will be better if I also..."*. That

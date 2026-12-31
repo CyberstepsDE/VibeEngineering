@@ -95,6 +95,34 @@ In descending order of authority, use the strongest you can reach:
 A redirect status code is not verification that a logged-in page renders. A passing
 test suite is not verification that a feature works. A schema is intent, not data.
 
+## Do not guess the target
+
+The repository, the branch, the file, the environment, an ID, a setting that is
+supposed to exist already: each comes from the request, a file you read or a command
+you ran. When a request leaves two targets open, ask; do not pick one. Names of new
+things your change creates stay your choice.
+
+## Claims about products, prices and numbers
+
+For anything written for people: a guide, a slide, a report, a page.
+
+- **What a product can do, or where a button is, needs both:** the maker's current
+  help page or release notes, read in full (also the "if you do not see it" part),
+  AND the live product, on the day of the work. Write the condition next to the step:
+  which plan, model, setting, web or desktop app.
+- **Numbers and quotes** come from the original publication, or from a run that
+  really took place, and match it exactly.
+- **Not verified means not in the text.** A note that something was not tested does
+  not make it fit to publish. If the text cannot do without it, ask first.
+- **Keep the proof:** the claim, the link, the date and what you saw live. Check again
+  before publishing if time has passed.
+- **One wrong fact found: recheck every claim of the same kind**, not only that one.
+
+A real case. A slide told students to choose a menu option. The step came from a help
+page and a menu seen once; nobody had run it. The option appeared only under one
+setting, so it was missing from the menu on the presenter's own screen. The recheck of
+the other slides then found four more wrong product steps.
+
 ## Before you ask a human, check whether you can answer it yourself
 
 You have a shell, the repository, and the tools. A question you could settle with one
