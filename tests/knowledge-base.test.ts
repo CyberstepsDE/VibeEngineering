@@ -1,7 +1,7 @@
 // Fixtures for the checker behind /knowledge-base: one clean base that must pass, one of
 // each defect it promises to find, and the audit of a vault that follows none of our rules.
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -119,6 +119,32 @@ describe('check-kb --audit on a vault made another way', () => {
     expect(result.out).toContain('fit more than one note: 1\n  Home.md -> [[Twin]]')
     expect(result.out).toMatch(/Exact copies: 1\n {2}(Archive|Notes)\/Same\.md = (Archive|Notes)\/Same\.md/)
     expect(result.out).toContain('Empty notes: 1\n  Empty.md')
+  })
+
+  it('does not open a folder it was told to skip, and refuses a misspelled one', () => {
+    const vault = { 'Home.md': '[pay](HR/pay.md)', 'HR/pay.md': '[secret](salary-of-ann.md)' }
+    const result = check(vault, '--audit', '--skip', 'HR')
+    expect(result.out).toContain('Read 1 of 1 Markdown notes')
+    expect(result.out).toContain('Not opened, as asked: HR')
+    expect(result.out).not.toContain('salary')
+    // Either refused (a disk that tells hr from HR) or skipped, never read.
+    expect(check(vault, '--audit', '--skip', 'hr').out).not.toContain('salary')
+    expect(check(vault, '--audit', '--skip', 'Hr-files').code).toBe(2)
+  })
+
+  // Creating a symbolic link needs a special right on Windows.
+  it.skipIf(process.platform === 'win32')('names a symbolic link and does not follow it', () => {
+    const elsewhere = mkdtempSync(join(tmpdir(), 'kb-'))
+    const root = mkdtempSync(join(tmpdir(), 'kb-'))
+    made.push(elsewhere, root)
+    writeFileSync(join(elsewhere, 'key.md'), '[private](private-key.md)')
+    writeFileSync(join(root, 'Home.md'), 'text')
+    symlinkSync(join(elsewhere, 'key.md'), join(root, 'key.md'))
+    symlinkSync(elsewhere, join(root, 'folder'))
+    const run = spawnSync(process.execPath, [SCRIPT, '--audit', root], { encoding: 'utf8' })
+    expect(run.stdout).toContain('Could not be read: 2')
+    expect(run.stdout).toContain('key.md (a symbolic link)')
+    expect(run.stdout).not.toContain('private-key')
   })
 
   it('never calls a folder it read nothing from clean', () => {

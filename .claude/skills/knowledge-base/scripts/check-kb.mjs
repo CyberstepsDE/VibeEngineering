@@ -2,21 +2,34 @@
 // Checks a knowledge base. Reads only, needs nothing but Node.js.
 //   node check-kb.mjs <folder>           a base built by /knowledge-base: its rules, strictly
 //   node check-kb.mjs --audit <folder>   somebody's existing vault: what is there, no rules assumed
+//   --skip <folder inside it>            never opened; repeat it for each one
 // Exit 0 = clean (an audit always ends with 0 once it has read something),
 // 1 = problems listed, 2 = nothing could be checked.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { parseArgs } from 'node:util'
 
-const args = process.argv.slice(2)
-const audit = args.includes('--audit')
-const root = resolve(args.find((arg) => arg !== '--audit') ?? '.')
 const stop = (why) => {
   console.error(why)
   process.exit(2)
 }
+let options
+try {
+  options = parseArgs({ allowPositionals: true, options: { audit: { type: 'boolean' }, skip: { type: 'string', multiple: true } } })
+} catch (error) {
+  stop(error.message)
+}
+const audit = options.values.audit
+const root = resolve(options.positionals[0] ?? '.')
 if (!existsSync(root) || !statSync(root).isDirectory()) stop(`Not a folder: ${root}`)
 
+// "hr" also means HR: most disks here do not tell them apart.
+const loose = (path) => path.normalize('NFC').toLowerCase()
+const skipped = new Set((options.values.skip ?? []).map((folder) => resolve(root, folder)))
+const isSkipped = (path) => [...skipped].some((folder) => (loose(path) + sep).startsWith(loose(folder) + sep))
+// A misspelled name would mean reading what the person asked us not to read.
+for (const folder of skipped) if (!existsSync(folder)) stop(`No such folder to skip: ${folder}`)
 const show = (path) => relative(root, path).split(sep).join('/')
 const isIndex = (path) => basename(path) === 'index.md'
 const isLog = (path) => basename(path) === 'log.md'
@@ -39,7 +52,10 @@ const walk = (dir) => {
   for (const entry of entries) {
     if (entry.name.startsWith('.') || entry.name === 'node_modules') continue
     const path = join(dir, entry.name)
-    if (entry.isDirectory()) {
+    if (isSkipped(path)) continue
+    // A symbolic link can point at anything on this computer, so it is named and not followed.
+    if (entry.isSymbolicLink()) unread.push(`${show(path)} (a symbolic link)`)
+    else if (entry.isDirectory()) {
       folders.add(path)
       walk(path)
     } else {
@@ -103,8 +119,8 @@ const decode = (text) => {
 // Exact letter case, because a link that works on this disk may not on another.
 // macOS may store an accented name in a different Unicode form than the link has.
 const exact = new Map([...files, ...folders].map((path) => [path.normalize('NFC'), path]))
-const anyCase = new Set([...exact.keys()].map((path) => path.toLowerCase()))
-const inside = (path) => path === root || (path.startsWith(root + sep) && !show(path).split('/').some((part) => part.startsWith('.')))
+const anyCase = new Set([...exact.keys()].map(loose))
+const inside = (path) => path === root || (path.startsWith(root + sep) && !show(path).split('/').some((part) => part.startsWith('.')) && !isSkipped(path))
 
 const broken = []
 const wrongCase = []
@@ -134,7 +150,7 @@ for (const [note, text] of textOf) {
     const wanted = path === '' ? note : path.startsWith('/') ? resolve(join(root, path)) : resolve(dirname(note), path)
     const target = exact.get(wanted.normalize('NFC'))
     if (!inside(wanted)) outside.push(`${show(note)} -> ${link}`)
-    else if (!target) (anyCase.has(wanted.normalize('NFC').toLowerCase()) ? wrongCase : broken).push(`${show(note)} -> ${link}`)
+    else if (!target) (anyCase.has(loose(wanted)) ? wrongCase : broken).push(`${show(note)} -> ${link}`)
     // Obsidian does not open a folder link: it makes an empty note of that name.
     else if (folders.has(target)) folderLinks.push(`${show(note)} -> ${link}`)
     else follow(target, anchor, link)
@@ -175,6 +191,7 @@ else checkBase()
 
 function auditVault() {
   console.log(`Read ${read} of ${found} Markdown notes, and saw ${files.size - found} other files, in ${root}`)
+  if (skipped.size) console.log(`Not opened, as asked: ${[...skipped].map(show).join(', ')}. A [[link]] to a note in there is listed as broken.`)
   const same = new Map()
   for (const [note, text] of textOf) {
     if (!text.trim()) continue

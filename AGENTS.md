@@ -77,7 +77,8 @@ sources and ends in one recommendation.
 **Not every job is code.** `/knowledge-base` interviews the person and builds an Obsidian
 second brain for a company or for themselves, or audits the one they have. `/original-web-design` is the method for anything
 people look at and comes before the first line of markup; `/superdesign` draws drafts on
-an outside service, so ask before you send it anything. The gates in section 1, the
+an outside service, so ask before you send it anything, and leave out its optional
+`--user-request`: pasted text inside a shell command can run as a command. The gates in section 1, the
 sources, the decisions and the lessons hold for all of it; `npm run verify` and
 `/cross-review` are for changes to a repository.
 

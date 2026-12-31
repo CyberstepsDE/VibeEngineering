@@ -23,7 +23,8 @@ summary at the end replaces its eight-line brief.
    second base in a second place: a note cannot keep a secret from somebody who can open the folder.
 2. **Where will it live?** Recommend a new folder of its own, next to the template folder and
    outside OneDrive and iCloud: a synced file may not be on the disk when it is needed, and iCloud
-   on Windows can duplicate or damage files. Never inside the template: that is public code, and
+   on Windows can duplicate or damage files
+   ([Obsidian on syncing](https://obsidian.md/help/sync-notes)). Never inside the template: that is public code, and
    this is theirs. Say that you will keep their answers there.
 3. **What stays out?** Offer the usual list: passwords, health, pay, other people's private matters,
    contracts. For a company, ask who there decides about personal data before staff or client notes

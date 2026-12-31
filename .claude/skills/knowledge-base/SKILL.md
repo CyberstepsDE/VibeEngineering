@@ -98,8 +98,8 @@ node .claude/skills/knowledge-base/scripts/check-kb.mjs <base>
 It finds broken links, notes that are missing from an index or that no path leads to, wrong
 dates and status words, and decisions without a source or with a successor that is not there.
 Fix all of them. What it lists as past its review date waits for an answer from the person: ask. It cannot see whether a sentence is true. So test the base the way it will be
-used: a fresh subagent gets only the folder and the three questions from the interview, and
-names the note behind each answer. A question it cannot answer is the next note to write.
+used: a fresh subagent that can only read and search files, with no shell and no network, gets
+the folder and the three questions from the interview, and names the note behind each answer. A question it cannot answer is the next note to write.
 
 ## Step 5 - hand it over
 
