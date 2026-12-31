@@ -121,17 +121,22 @@ describe('check-kb --audit on a vault made another way', () => {
     expect(result.out).toContain('Empty notes: 1\n  Empty.md')
   })
 
-  it('understands every way of writing a Markdown link that Obsidian opens', () => {
+  it('understands every way of writing a link that Obsidian opens', () => {
     const result = check(
       {
         'Home.md': '[a](Three%20laws) [b](Projects/Plan) [c](Plan.md) [d](nowhere)',
         'Three laws.md': '[home](Home.md)',
         'Projects/Plan.md': '[a](Projects/Budget) [b](../Three%20laws)',
-        'Projects/Budget.md': 'text',
+        'Projects/Budget.md':
+          '[[../Home]] [[./Plan]] [[../Archive/Home|old]] [[Three laws.md]] [[projects/plan]] [[/Home]] [[#Part]] [[../Projects/Plan#^x1]] ![[../plan.png]]\n\n## Part\n',
+        'Archive/Home.md': '[[../../elsewhere]]',
+        'plan.png': '',
       },
       '--audit',
     )
     expect(result.out).toContain('Broken links: 1\n  Home.md -> nowhere')
+    expect(result.out).toContain('not checked): 1\n  Archive/Home.md -> [[../../elsewhere]]')
+    expect(result.out).toContain('heading that is not there: 0')
     expect(result.out).toContain('Notes no other note links to: 0')
   })
 

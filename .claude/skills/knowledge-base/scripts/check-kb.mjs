@@ -185,7 +185,15 @@ for (const [note, text] of textOf) {
       follow(note, rest.at(-1), `[[${link}]]`)
       continue
     }
-    const matches = named(path)
+    // With the setting "relative path" Obsidian writes [[../Note]] from the note's own folder;
+    // [[/Note]] starts at the main folder.
+    const near = /^\.{0,2}\//.test(path) && resolve(path.startsWith('/') ? root : dirname(note), path.trim().replace(/^\/+/, ''))
+    if (near && !inside(near)) {
+      outside.push(`${show(note)} -> [[${link}]]`)
+      continue
+    }
+    const here = near && (exact.get(near.normalize('NFC') + '.md') ?? exact.get(near.normalize('NFC')))
+    const matches = here ? [here] : named(near ? show(near) : path)
     if (matches.length === 0) broken.push(`${show(note)} -> [[${link}]]`)
     else followNamed(matches, rest.at(-1), `[[${link}]]`)
   }
