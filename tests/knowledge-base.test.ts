@@ -146,8 +146,8 @@ describe('check-kb --audit on a vault made another way', () => {
   })
 
   it('counts a reference definition only where the text uses it', () => {
-    const result = check({ 'Home.md': 'Plain text. [Plan][p] [Two]\n\n[old]: missing.md\n[p]: gone.md\n[two]: lost.md "T"\n' }, '--audit')
-    expect(result.out).toContain('Broken links: 2\n  Home.md -> gone.md\n  Home.md -> lost.md')
+    const result = check({ 'Home.md': 'Plain text. [Plan][p] [Two] [Three][]\n\n[old]: missing.md\n[plan]: missing.md\n[three]: none.md\n[p]: gone.md\n[two]: lost.md "T"\n' }, '--audit')
+    expect(result.out).toContain('Broken links: 3\n  Home.md -> none.md\n  Home.md -> gone.md\n  Home.md -> lost.md')
   })
 
   it('knows a heading underlined with ===', () => {

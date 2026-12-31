@@ -162,7 +162,7 @@ for (const [note, text] of textOf) {
   const inline = /\]\((?:<([^>\n]+)>|((?:[^()\s]|\([^()\s]*\))+))(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\)/g
   // An "[id]: file" line is a link only where the text uses that id.
   const definition = /^ {0,3}\[([^\]^][^\]]*)\]:[ \t]+(?:<([^>\n]+)>|(\S+)).*$/gm
-  const used = new Set([...prose.replace(definition, '').matchAll(/\[([^[\]\n]+)\](?!\()/g)].map((match) => loose(match[1])))
+  const used = new Set([...prose.replace(definition, '').matchAll(/\[([^[\]\n]+)\](?!\(|\[[^\]])/g)].map((match) => loose(match[1])))
   const defined = [...prose.matchAll(definition)].filter((match) => used.has(loose(match[1]))).map((match) => match.slice(1))
   for (const [, angled, plain] of [...prose.matchAll(inline), ...defined]) {
     const link = angled ?? plain
