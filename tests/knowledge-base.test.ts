@@ -121,6 +121,20 @@ describe('check-kb --audit on a vault made another way', () => {
     expect(result.out).toContain('Empty notes: 1\n  Empty.md')
   })
 
+  it('understands every way of writing a Markdown link that Obsidian opens', () => {
+    const result = check(
+      {
+        'Home.md': '[a](Three%20laws) [b](Projects/Plan) [c](Plan.md) [d](nowhere)',
+        'Three laws.md': '[home](Home.md)',
+        'Projects/Plan.md': '[a](Projects/Budget) [b](../Three%20laws)',
+        'Projects/Budget.md': 'text',
+      },
+      '--audit',
+    )
+    expect(result.out).toContain('Broken links: 1\n  Home.md -> nowhere')
+    expect(result.out).toContain('Notes no other note links to: 0')
+  })
+
   it('does not open a folder it was told to skip, and refuses a misspelled one', () => {
     const vault = { 'Home.md': '[pay](HR/pay.md)', 'HR/pay.md': '[secret](salary-of-ann.md)' }
     const result = check(vault, '--audit', '--skip', 'HR')
@@ -144,9 +158,11 @@ describe('check-kb --audit on a vault made another way', () => {
     writeFileSync(join(root, 'Home.md'), 'text')
     symlinkSync(join(elsewhere, 'key.md'), join(root, 'key.md'))
     symlinkSync(elsewhere, join(root, 'folder'))
+    symlinkSync(join(elsewhere, 'key.md'), join(root, 'index.md'))
     const run = spawnSync(process.execPath, [SCRIPT, '--audit', root], { encoding: 'utf8' })
-    expect(run.stdout).toContain('Could not be read: 2')
+    expect(run.stdout).toContain('Could not be read: 3')
     expect(run.stdout).toContain('key.md (a symbolic link)')
+    expect(run.stdout).toContain('Start page index.md: no')
     expect(run.stdout).not.toContain('private-key')
   })
 

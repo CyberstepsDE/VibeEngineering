@@ -108,8 +108,16 @@ const fieldsOf = new Map([...textOf].map(([note, text]) => [note, frontmatter(te
 // somebody put in a note would connect to that server.
 const byName = new Map()
 for (const file of files) {
-  const name = basename(file).toLowerCase()
+  const name = loose(basename(file))
   for (const key of new Set([name, name.replace(/\.md$/, '')])) byName.set(key, [...(byName.get(key) ?? []), file])
+}
+// How Obsidian finds a note: by the end of its path, with or without ".md".
+const named = (path) => {
+  const wanted = loose(path.trim())
+  return (byName.get(wanted.split('/').at(-1)) ?? []).filter((file) => {
+    const whole = '/' + loose(show(file))
+    return whole.endsWith('/' + wanted) || whole.endsWith('/' + wanted + '.md')
+  })
 }
 const slug = (heading) => heading.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-')
 const headings = (note) =>
@@ -147,6 +155,10 @@ for (const [note, text] of textOf) {
       missingHeading.push(`${show(note)} -> ${written}`)
     }
   }
+  const followNamed = (matches, anchor, written) => {
+    if (matches.length > 1) ambiguous.push(`${show(note)} -> ${written} could be ${matches.map(show).join(' or ')}`)
+    follow(matches[0], anchor, written)
+  }
   const inline = /\]\((?:<([^>\n]+)>|((?:[^()\s]|\([^()\s]*\))+))(?:\s+"[^"\n]*")?\)/g
   const reference = /^ {0,3}\[[^\]^][^\]]*\]:[ \t]+(?:<([^>\n]+)>|(\S+))/gm
   for (const [, angled, plain] of [...prose.matchAll(inline), ...prose.matchAll(reference)]) {
@@ -155,7 +167,12 @@ for (const [note, text] of textOf) {
     const [path, anchor] = link.split('#').map(decode)
     const wanted = path === '' ? note : path.startsWith('/') ? resolve(join(root, path)) : resolve(dirname(note), path)
     const target = exact.get(wanted.normalize('NFC'))
+    // A base built here writes the whole relative path. A vault may also leave out ".md" or
+    // start at its main folder, and Obsidian opens that too.
+    const sameFolder = exact.get(wanted.normalize('NFC') + '.md')
+    const matches = !audit || files.has(target) ? [] : sameFolder ? [sameFolder] : named(path.replace(/^\//, ''))
     if (!inside(wanted)) outside.push(`${show(note)} -> ${link}`)
+    else if (matches.length) followNamed(matches, anchor, link)
     else if (!target) (anyCase.has(loose(wanted)) ? wrongCase : broken).push(`${show(note)} -> ${link}`)
     // Obsidian does not open a folder link: it makes an empty note of that name.
     else if (folders.has(target)) folderLinks.push(`${show(note)} -> ${link}`)
@@ -164,20 +181,13 @@ for (const [note, text] of textOf) {
   for (const [, link] of prose.matchAll(/\[\[([^\]\n]+)\]\]/g)) {
     wikilinks.push(`${show(note)} -> [[${link}]]`)
     const [path, ...rest] = link.split('|')[0].replace(/\\$/, '').split('#')
-    const wanted = path.trim().toLowerCase()
-    if (wanted === '') {
+    if (path.trim() === '') {
       follow(note, rest.at(-1), `[[${link}]]`)
       continue
     }
-    const matches = (byName.get(wanted.split('/').at(-1)) ?? []).filter((file) => {
-      const path = '/' + show(file).toLowerCase()
-      return path.endsWith('/' + wanted) || path.endsWith('/' + wanted + '.md')
-    })
+    const matches = named(path)
     if (matches.length === 0) broken.push(`${show(note)} -> [[${link}]]`)
-    else {
-      if (matches.length > 1) ambiguous.push(`${show(note)} -> [[${link}]] could be ${matches.map(show).join(' or ')}`)
-      follow(matches[0], rest.at(-1), `[[${link}]]`)
-    }
+    else followNamed(matches, rest.at(-1), `[[${link}]]`)
   }
 }
 
@@ -226,7 +236,7 @@ function auditVault() {
   section('Past their stale_after date', all.filter((note) => isStale(fieldsOf.get(note))).map(show))
   console.log(`\nFollowed Markdown links and [[wikilinks]] (${wikilinks.length} of these), not links written as HTML.`)
   console.log(`Notes with properties: ${all.filter((note) => fieldsOf.get(note)).length}.`)
-  console.log(`Start page index.md: ${existsSync(join(root, 'index.md')) ? 'yes' : 'no'}. History log.md: ${existsSync(join(root, 'log.md')) ? 'yes' : 'no'}.`)
+  console.log(`Start page index.md: ${textOf.has(join(root, 'index.md')) ? 'yes' : 'no'}. History log.md: ${textOf.has(join(root, 'log.md')) ? 'yes' : 'no'}.`)
 }
 
 function checkBase() {
