@@ -13,10 +13,10 @@ whether it is in git, synced, or backed up. Leave out what the vault itself can 
 ## 2. Measure
 
 ```bash
-node .claude/skills/knowledge-base/scripts/check-kb.mjs --audit <vault> --skip <folder>
+node .claude/skills/knowledge-base/scripts/check-kb.mjs --audit '<vault>' --skip '<folder>'
 ```
 
-One `--skip` for every folder they told you not to open, and you stay out of those in all later steps too.
+Keep the single quotes: a folder name can hold something a shell would run. One `--skip` for every folder they told you not to open, and you stay out of those in all later steps too.
 
 The first line says how many notes were read out of how many were found. **Put that line at the top of
 the report.** If it is not all of them, say which are missing; a clean result over nothing is worthless.

@@ -44,7 +44,7 @@ The skill runs the newest `@superdesign/cli` from npm each time (`npx --yes
 with there; an uploaded image gets a public address. Its pin covers the instructions
 here, not that program. The copy tells the agent to put the person's own words into a shell
 command (`--user-request "..."`). The shell runs a `$(...)` inside such text, for example in a
-pasted brief, and the option is optional: leave it out (`AGENTS.md` section 2 says so). Ask before sending a client's files or anything not public, and
+pasted brief, and the option is optional: leave it out, and put titles and prompts in single quotes (`AGENTS.md` sections 2 and 6). Ask before sending a client's files or anything not public, and
 use `/original-web-design` when nothing may leave the machine.
 
 ## Know before you use: the architecture report loads remote scripts

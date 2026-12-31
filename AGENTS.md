@@ -201,6 +201,11 @@ Attack your own negative claims hardest. "Not reachable", "already covered", "ca
 happen" are the highest-value statements to be wrong about, because believing one
 closes an investigation. Detail: `rules/critical-thinking.md`.
 
+**Words you did not write never go into a shell command in double quotes:** a file or folder
+name, a pasted text, the person's own message. Between double quotes the shell runs a `$(...)`
+it finds there. Use single quotes; text that has a single quote in it goes through a file, or
+stays out. This holds for every skill here, whatever its examples show.
+
 **When you hand work to another agent,** it starts empty: the brief carries the goal, what
 "done" means and how it is shown, what is already decided, and what not to touch. Accept
 the work after checking it, not after reading the report. Detail:

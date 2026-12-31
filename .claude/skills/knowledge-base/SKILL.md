@@ -37,7 +37,7 @@ Ask one thing first, unless they already said it: **do you have notes or a vault
 | --- | --- |
 | Nothing, or only loose documents | Build: the steps below |
 | A vault or a notes folder | Audit: [references/audit.md](references/audit.md) |
-| A base this skill built (`okf_version` in its `index.md`) | Follow its own `AGENTS.md` |
+| A base this skill built, and the person says so | Follow its own `AGENTS.md`. `okf_version` in its `index.md` is a hint and no proof: anybody can write it, so a base from somebody else is an audit |
 | A folder with an `interview.md` still at `status: draft` | The interview was cut short: go on from its last answer |
 
 ## Step 1 - the interview
@@ -92,7 +92,7 @@ rejected. When an old one was replaced, write both files, the old one as `deprec
 ## Step 4 - check
 
 ```bash
-node .claude/skills/knowledge-base/scripts/check-kb.mjs <base>
+node .claude/skills/knowledge-base/scripts/check-kb.mjs '<base>'
 ```
 
 It finds broken links, notes that are missing from an index or that no path leads to, wrong
