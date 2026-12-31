@@ -55,6 +55,13 @@ something is running, not that your something is running.
    by a test, but nobody has opened this in a browser" is a complete and useful
    sentence, and it is worth more than a confident summary.
 
+## A change people can see
+
+Before you hand it over, walk it through yourself as the person who will use it,
+starting from the menu, and take a screenshot of the whole changed page. How it looks
+and how easy it is to use is a condition of its own, next to "it works" and "the tests
+pass". Say which screens you opened.
+
 ## The sentence to distrust most
 
 **"All tests pass."**

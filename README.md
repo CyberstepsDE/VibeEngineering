@@ -6,8 +6,49 @@ checked in is everything that stays true no matter what you build: the rules the
 agent reads, the review agents that check its work, the commands that verify every
 change, and the automation that runs those commands for you.
 
+It is not only for software:
+
+| You want to | Start with |
+| --- | --- |
+| Learn how this works | `/onboarding` |
+| Build an app | `/grill-me`, then `/cross-review` before each merge |
+| Research a question and decide | `/research` |
+| Make a web page, or improve how one looks | `/original-web-design`; `/superdesign` for drafts on a canvas |
+| Get a second brain in Obsidian for a company or for yourself, or have the one you own checked | `/knowledge-base` |
+| Make a text sound like a person wrote it | `/humanizer` |
+| Turn something you do often into a skill | `/skill-shaper` |
+
 You bring the idea. The agent asks you questions about it, writes a short plan,
 and builds it inside this structure, one verified step at a time.
+
+**The shortest way to start:** open Claude Code or Codex on your computer, in the folder
+where you keep your projects, and write:
+
+> Install https://github.com/CyberstepsDE/VibeEngineering and start its onboarding with me.
+
+Add what you want if you already know it, for example "I want a second brain for my
+company" or "check the Obsidian vault I have". The agent does the rest and asks you when it
+needs you.
+
+## For an agent that was given only this address
+
+The person may be new to all of this. Talk in their language, run the commands yourself,
+and say what each one is for.
+
+1. **You need their computer.** In a cloud or web session a clone lands on somebody else's
+   machine. Say so, and ask them to open you on their own computer.
+2. **Git:** `git --version`. Missing on Windows: `winget install --id Git.Git -e --source winget`,
+   then they close the terminal and start you again. Missing on macOS: `xcode-select --install`.
+3. **Say where it will go and wait for a yes:** a new folder in the one you are working in, or
+   another place they name, outside OneDrive and iCloud. Then:
+   `git clone https://github.com/CyberstepsDE/VibeEngineering.git`
+4. **Go on in this same conversation.** Read `AGENTS.md` in the new folder, then
+   `.claude/skills/onboarding/SKILL.md`, and follow it. A skill is a file: you can follow it
+   whether or not your tool lists it. Paths in it start in the new folder.
+5. **Tell them how to come back:** open you inside that folder and type `/onboarding` in Claude
+   Code or `$onboarding` in Codex. The tool then asks whether they trust the folder. Explain
+   what that means here: this template brings hooks, small commands that run by themselves.
+   They are listed in `.claude/settings.json` and `.codex/hooks.json`; the decision is theirs.
 
 ## What is inside
 
@@ -26,6 +67,8 @@ Every tracked file, and why it is there:
 │   ├── do-exactly-what-was-asked.md   - build what was asked; a doubt is a question, not an improvement
 │   ├── coding-standards.md            - shape of the code: one module, one job, one home per rule
 │   ├── secrets.md                     - nothing secret ever touches version control
+│   ├── documentation.md               - what gets written down, where, and how a lesson becomes a rule or a check
+│   ├── working-with-agents.md         - briefs, proof, how much freedom, handing over
 │   ├── review-calibration.md          - what a review finding is worth, and how to decline one
 │   └── what-checks-prove.md           - what a green check does and does not tell you
 ├── .claude/
@@ -33,10 +76,12 @@ Every tracked file, and why it is there:
 │   ├── agents/                        - the team of subagents
 │   │   ├── reviewer.md                - review pass 1 of 2: attacks the logic
 │   │   ├── security-reviewer.md       - review pass 2 of 2: security holes only
+│   │   ├── critic.md                  - checks another agent's finished work against its brief
 │   │   ├── researcher.md              - checks facts against live sources before they get written
 │   │   └── ux-reviewer.md             - walks a UI change as a first-time user
 │   ├── hooks/
 │   │   ├── no-main-commit.sh          - blocks a commit on the main branch (Claude Code only)
+│   │   ├── subagent-rules.sh          - gives every subagent the rules that must hold (Claude Code)
 │   │   └── critical-thinking-reminder.sh - a short reminder on every message (Claude Code and Codex)
 │   └── skills/                        - named routines you trigger by typing their name
 │       ├── onboarding/SKILL.md        - /onboarding: a guided first session for somebody new here
@@ -44,13 +89,19 @@ Every tracked file, and why it is there:
 │       ├── grill-me/SKILL.md          - /grill-me: the agent interviews you before building
 │       ├── cross-review/SKILL.md      - /cross-review: the two review passes on the committed branch
 │       ├── save/SKILL.md              - /save: write down what happened for the next session
+│       ├── research/SKILL.md          - /research: compare options with dated sources, end in one recommendation
+│       ├── knowledge-base/            - /knowledge-base: an interview, then an Obsidian second brain; or the audit of an existing one; with a checker
+│       ├── superdesign/               - design drafts on superdesign.dev (outside service, needs an account there)
+│       ├── original-web-design/       - design from the subject, not from a default look; readability measured
+│       ├── humanizer/                 - /humanizer: rewrite text that sounds like a machine wrote it
+│       ├── skill-shaper/              - make a new skill, or fix one that fires on the wrong request
 │       ├── grill-with-docs/, grilling/ - interview that also records decisions and terms
 │       ├── codebase-design/           - vocabulary for designing deep modules
 │       ├── domain-modeling/           - glossary and decision records
 │       ├── improve-codebase-architecture/ - find modules worth deepening
 │       ├── diagnosing-bugs/           - a reproducible failing loop before any theory, then the fix, with a regression test where one can reach the bug
-│       └── THIRD_PARTY.md             - the six skills above come from mattpocock/skills (MIT)
-├── .agents                            - a symlink to .claude, so other agent tools find the same config
+│       └── THIRD_PARTY.md             - which skills come from other authors, from where, and under which license
+├── .agents                            - a symlink to .claude, so Codex lists the same skills (on Windows it can arrive as a text file; the skills then still work by name)
 ├── .codex/hooks.json                  - the same critical-thinking reminder for Codex (trust it once with /hooks)
 ├── .githooks/                         - git hooks for every tool and person, enabled by npm ci in a git checkout
 │   ├── pre-commit                     - scans staged changes for secrets (when gitleaks is installed)
@@ -72,7 +123,8 @@ Every tracked file, and why it is there:
 ├── tests/                             - one placeholder test per harness, named as something to delete
 │   ├── placeholder.test.ts            - unit (Vitest)
 │   ├── placeholder.browser.test.ts    - browser (Playwright)
-│   └── hooks/                         - fixtures for the commit guard, the push hook, the verdict reader and the Codex reminder; keep them
+│   ├── knowledge-base.test.ts         - fixtures for the knowledge base checker; keep it
+│   └── hooks/                         - fixtures for the commit guard, the push hook, the verdict reader, the Codex reminder and the subagent rules; keep them
 ├── index.html, vite.config.ts         - Vite app shell
 ├── tsconfig*.json, eslint.config.js   - TypeScript strict + ESLint, zero warnings allowed
 ├── playwright.config.ts               - browser test setup
@@ -135,6 +187,8 @@ Claude Code from its [setup page](https://code.claude.com/docs/en/setup). With
 
 ## How to use it, step by step
 
+The agent can do steps 1 to 3 for you, as described above. By hand:
+
 1. **Get a copy onto your machine** with git, one folder per project:
    ```bash
    git clone https://github.com/CyberstepsDE/VibeEngineering.git my-project
@@ -146,7 +200,7 @@ Claude Code from its [setup page](https://code.claude.com/docs/en/setup). With
    clone your new repository; later works too, the agent can connect it for you.
 2. **Open the folder in your AI coding agent.** The project's dependencies are
    installed by the agent, not typed by you.
-3. **Type `/onboarding` the first time** - the agent walks you through the setup
+3. **Type `/onboarding` the first time** (in Codex every skill starts with `$`: `$onboarding`) - the agent walks you through the setup
    and the way of working, one step at a time. After that, **start every session
    with `/start`.** It installs the dependencies (`npm ci`, which also switches on
    the git hooks in `.githooks/`), reads `AGENTS.md`, checks that the project
@@ -203,8 +257,9 @@ hook it carries.
 Both passes return **SHIP** or **NO-SHIP** with findings. NO-SHIP findings go
 back to the author; the reviewer re-reads the fix. Both verdicts, and the reason
 for any declined finding, go where the merge is recorded: the pull request, or
-the merge commit message of a local project. Two more agents help but gate
-nothing: `researcher.md` checks a fact against the live source before it gets
+the merge commit message of a local project. Three more agents help but gate
+nothing: `critic.md` checks another agent's finished work against its brief,
+`researcher.md` checks a fact against the live source before it gets
 written down, and `ux-reviewer.md` walks a UI change as a person seeing the
 screen for the first time.
 
@@ -223,6 +278,8 @@ Honesty about which rules have teeth:
 | `npm run verify` green on every change | `.github/workflows/ci.yml` runs it on every pull request | **Runs server-side, once the project is on GitHub; a local project has no CI.** A red check is a visible signal on the PR; whether it may merge anyway depends on your repository's branch protection settings. |
 | Load context before acting | SessionStart hook prints "run /start first" | **Reminds only.** |
 | Think before changing anything | A short reminder on every message, in Claude Code (`settings.json`) and Codex (`.codex/hooks.json`) | **Reminds only.** Codex runs it after you trust the project's hooks once with `/hooks`. |
+| Subagents get the rules | SubagentStart hook `.claude/hooks/subagent-rules.sh` | **Delivers, does not enforce, in Claude Code only.** The built-in Explore and Plan agents start without `AGENTS.md`; this gives them the short version. In other tools the brief has to carry it. |
+| Decisions and lessons are written down | `/save` asks for them, `/start` reads them back | **Convention.** |
 | No force push | `.claude/settings.json` denies `git push --force ...` | **Blocks in Claude Code**, for that spelling only. `--force-with-lease` (your own branch, after a rebase) stays allowed. |
 | Everything else in `AGENTS.md` and `rules/` | The agent reading it | **Convention.** It binds by being read, which is why `AGENTS.md` is short. |
 

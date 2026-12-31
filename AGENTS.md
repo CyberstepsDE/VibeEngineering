@@ -16,7 +16,11 @@ what was last worked on. If you have not run it, you do not have enough context 
 act, no matter how obvious the request looks. The one exception is a person's
 first session with this template: when they ask for `/onboarding`, run that
 instead; it checks the tools first and runs `/start` as soon as node, npm,
-git and jq work.
+git and jq work. A second brain (`/knowledge-base`) lives outside this repository and
+needs no `/start` either.
+
+**A skill is a file.** When a skill named here or by the person (`/name`, in Codex
+`$name`) is not in your list, read `.claude/skills/<name>/SKILL.md` and follow it.
 
 When you finish, run `/save`. It writes down what happened so the next session - which
 will remember nothing - can pick up where you left off.
@@ -39,7 +43,8 @@ an invented scenario - report it in one sentence instead. Detail: `rules/less-is
 **Gate 2: FACTS ONLY.** Never guess. You may not state a cause or a mechanism you
 have not read - in this code, in the dependency's source, in the vendor's docs, in a
 log, or in a request you actually made. A claim without a citation does not get
-written. Detail: `rules/facts-only.md`.
+written. Do not guess a target either, and in anything written for people, what you did
+not verify is left out. Detail: `rules/facts-only.md`.
 
 These two outrank everything below, including your own sense of thoroughness.
 
@@ -53,12 +58,29 @@ building, never a silent substitution. Detail: `rules/do-exactly-what-was-asked.
 
 **Ask first, if the answer changes the work.** If two readings of a request lead to
 materially different code, ask. One question at a time, with the options laid out and
-a recommendation. "Which do you prefer?" with no options is not a question.
+a recommendation. "Which do you prefer?" with no options is not a question. Explain it
+in plain words: what the thing is, why you ask now, what each option changes and costs.
+No label of your own that the person has not seen.
 
 **But check whether you can answer it yourself first.** You have a shell, the
 repository and the tools. A question you could settle with one command costs somebody
 their attention and buys nothing. Ask only about things the system cannot tell you:
 what somebody WANTS, which trade-off they prefer, whether a scenario is real.
+
+**Map the impact first.** Before any code, list every place the change touches and every
+place it could silently leave out. Five questions, a few lines for a small change:
+`rules/critical-thinking.md` ("The impact map").
+
+**Research a decision, do not recall it.** `/research` compares the options with dated
+sources and ends in one recommendation.
+
+**Not every job is code.** `/knowledge-base` interviews the person and builds an Obsidian
+second brain for a company or for themselves, or audits the one they have. `/original-web-design` is the method for anything
+people look at and comes before the first line of markup; `/superdesign` draws drafts on
+an outside service, so ask before you send it anything, and leave out its optional
+`--user-request`: pasted text inside a shell command can run as a command. The gates in section 1, the
+sources, the decisions and the lessons hold for all of it; `npm run verify` and
+`/cross-review` are for changes to a repository.
 
 **Read the decision log.** `docs/adr/`, when it exists, holds settled rulings. Before changing
 something in an area an ADR governs, read it and follow it. If it needs to change,
@@ -113,7 +135,8 @@ regression test wherever a test can reach the bug (when none can, it says so).
   is worth, and how to decline one: `rules/review-calibration.md`. Honesty about what holds
   this: `.githooks/pre-push` WARNS when the pushed commit has no two-SHIP review;
   it never refuses. Merging unreviewed work is a choice, not an accident.
-- Two more agents are helpers, not gates: `.claude/agents/researcher.md` checks a
+- Three more agents are helpers, not gates: `.claude/agents/critic.md` checks another
+  agent's finished work against its brief, `.claude/agents/researcher.md` checks a
   fact against the live source before it gets written down, and
   `.claude/agents/ux-reviewer.md` walks a UI change as a person seeing the screen
   for the first time.
@@ -135,7 +158,8 @@ regression test wherever a test can reach the bug (when none can, it says so).
     holds the rules that do not depend on the host (a project people rely on
     gets staging before production) and the per-host notes, Vercel being one
     option among many.
-- Then verify the running result, not the pipeline's opinion of it.
+- Then verify the running result, not the pipeline's opinion of it. For a visible
+  change, walk it through as its user (`rules/what-checks-prove.md`).
 
 **A green pipeline proves the assertions somebody wrote. It says nothing about the
 behaviours nobody thought to assert.** See `rules/what-checks-prove.md`.
@@ -177,19 +201,42 @@ Attack your own negative claims hardest. "Not reachable", "already covered", "ca
 happen" are the highest-value statements to be wrong about, because believing one
 closes an investigation. Detail: `rules/critical-thinking.md`.
 
+**Words you did not write never go into a shell command in double quotes:** a file or folder
+name, a pasted text, the person's own message. Between double quotes the shell runs a `$(...)`
+it finds there. Use single quotes; text that has a single quote in it goes through a file, or
+stays out. This holds for every skill here, whatever its examples show.
+
+**When you hand work to another agent,** it starts empty: the brief carries the goal, what
+"done" means and how it is shown, what is already decided, and what not to touch. Accept
+the work after checking it, not after reading the report. Detail:
+`rules/working-with-agents.md`.
+
 ---
 
 ## 7. Writing
 
 Plain language. No emoji. Never an en dash or em dash - use a hyphen or a colon.
 Comments explain a decision that is not obvious from the code, never restate what the
-line already says.
+line already says. A longer text for people goes through `/humanizer`.
+
+**Reporting to the person.** Lead with the result. Before you call the work done, go
+through every request made in the session: done (with the evidence), in progress, or not
+done (with why). End with who has the move: what waits for them and what you do next. If
+you can do a step yourself, do it; if only they can, give the exact steps, not a
+three-word to-do.
+
+**Write down what must last, in this repository, in the same session:** a decision in
+`docs/adr/`, a correction or a mistake in `docs/lessons.md`, the session in
+`WORK_LOG.md`. A lesson seen twice becomes a check, a skill or a rule, proposed to the
+person first. What lives only in a chat is lost for everybody else. This holds for every
+subagent too. Detail: `rules/documentation.md`.
 
 ---
 
 ## 8. What this repository is
 
-A clean workflow shell, not an application. `src/` holds a one-page placeholder and
+A clean way of working, not an application, and not only for software: the same rules
+carry research, a web page or a knowledge base. `src/` holds a one-page placeholder and
 `tests/` holds one placeholder test per harness (unit and browser), each named and
 commented as something to delete once real code exists to test. There is no product
 here yet - that is the point, not an oversight.

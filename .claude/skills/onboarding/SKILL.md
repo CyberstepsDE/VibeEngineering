@@ -1,6 +1,6 @@
 ---
 name: onboarding
-description: Guided onboarding for a person starting their first project from this template - who does what between them and the agent, what the repository holds, a one-time setup of their machine and accounts, how the agent works and how to talk to it, the path of a change from idea to a merge (and online, only if they want it), and the security habits, with live examples from their own copy and a hand-over list. Use when somebody is new to this template, says /onboarding, or wants a refresher.
+description: Guided onboarding for a person starting from this template, whether they want an app, research, a web page or a second brain - who does what between them and the agent, what the repository holds, a one-time setup of their machine and accounts, how the agent works and how to talk to it, the path of a change from idea to a merge (and online, only if they want it), and the security habits, with live examples from their own copy and a hand-over list. Use when somebody is new to this template, says /onboarding, or wants a refresher.
 ---
 
 # /onboarding - start working with the agent
@@ -51,9 +51,9 @@ a copy. Read a fact from its file when it matters instead of reciting this page.
 
 ## Station 0 - who does what, and what kind of project this is
 
-They already have this repository on their machine and you are running in it:
-never ask them to clone, download or copy it again, and do not quiz them about
-their experience. The one exception: when `git rev-parse --is-inside-work-tree`
+They already have this repository on their machine, because you are running in it
+or have just cloned it for them: never ask them to clone, download or copy it
+again, and do not quiz them about their experience. The one exception: when `git rev-parse --is-inside-work-tree`
 fails, the folder came as a ZIP download without git. Explain that branches,
 commits and the hooks need git, and walk them through the clone in `README.md`
 ("How to use it"); then they start the agent in the new folder and run
@@ -63,7 +63,20 @@ commits and the hooks need git, and walk them through the clone in `README.md`
    once, describe what they want, decide and look. Name the decisions that are
    always theirs: what to build, "hold" or "go" for a merge, and whether and
    where the project ever goes online.
-2. Read what kind of project this is from the repository, not by asking, with
+2. Ask what they want to do first, unless they already said it, because the rest
+   depends on it:
+   - **A second brain**, new or to be checked: that is a folder of its own, outside
+     this repository, so nothing below about branches, reviews and tests is needed.
+     Check `git --version` and `node --version`; what is missing is installed as
+     README "Requirements" says, and without Node.js everything works except the
+     checker, which you then say. Then read
+     `.claude/skills/knowledge-base/SKILL.md` and go straight into it. The other
+     stations are there for the day they want to build something here.
+   - **An app**: every station.
+   - **Research or a web page**: Station 1, the tools and logins of Station 2 that
+     they will use, Stations 3 and 6, and the secrets part of Station 5; then close
+     and start `/research` or `/original-web-design` with them.
+3. Read what kind of project this is from the repository, not by asking, with
    the credentials cut out of the address (a remote URL can carry a token):
    `git remote get-url origin 2>/dev/null | sed -E 's#//[^/@]*@#//#'`.
    - No `origin`, or `origin` is the template's own repository
@@ -77,7 +90,7 @@ commits and the hooks need git, and walk them through the clone in `README.md`
    Say which one it is in one sentence. Moving a local project to GitHub, or
    online, is a later choice (Station 4), never a step of this onboarding.
 
-3. Check the branch and state: `git branch --show-current`, `git status --short`.
+4. Check the branch and state: `git branch --show-current`, `git status --short`.
 
 ## Station 1 - what this repository is
 
@@ -93,8 +106,10 @@ and 8.
 3. **Two gates come first**: LESS IS MORE (nothing unnecessary) and FACTS ONLY (no
    claim without a source). Everything else ranks below them.
 4. **Skills** are named routines they can call: `/start`, `/save`, `/grill-me`,
-   `/cross-review`, `/diagnosing-bugs`, `/grill-with-docs`, `/codebase-design`
-   and this one.
+   `/cross-review`, `/diagnosing-bugs`, `/research`, `/original-web-design`,
+   `/knowledge-base`, `/humanizer`, `/grill-with-docs`, `/codebase-design` and this
+   one. In Codex a skill starts with `$` instead of `/`. The table at the top of
+   `README.md` says which one fits which job.
 5. **Any application, local first.** The template does not care what they build
    or where it will run. The finished example lives on the template's `example`
    branch; `docs/LAB.md` is one worked project that goes online with GitHub and
@@ -240,6 +255,12 @@ Read `rules/secrets.md` and `rules/review-calibration.md`.
 - `AGENTS.md` (always read), `rules/` (one topic each), `docs/adr/` (settled
   decisions, once there are any), `GLOSSARY.md` (the project's terms, once there
   are any), `WORK_LOG.md` (what each session did, written by `/save`).
+- `docs/lessons.md`: corrections, mistakes and detours, one line each. One that comes
+  back becomes a check, a skill or a rule, after they say yes
+  (`rules/documentation.md`). This is how the agent gets better at their work.
+- A folder of documents and decisions about their company or their own life is a
+  separate second brain, not this repository: `/knowledge-base` builds it with them, or
+  checks the one they have.
 - A document is a second-class source; running code wins (`rules/facts-only.md`).
   When the agent finds a doc wrong, it fixes it in the same change.
 - `docs/DEPLOYMENT.md` the day they want the project online; `docs/LAB.md` for a

@@ -18,6 +18,10 @@ user interface does not decide it. Both ask. Because the table is typed over eve
 verdict, adding a verdict without adding it to the table is a compile error - the
 rule is enforced by the language, not by a comment asking nicely.
 
+The same holds for a value. A name, a price or a status has one source, and every
+screen reads it from there. When each screen keeps its own copy, a rename reaches one
+of them and the others keep showing the old name.
+
 Repeating how something LOOKS is fine. Two screens can render a list similarly
 without that being duplication. Repeating what something MEANS is the bug.
 
@@ -125,6 +129,12 @@ form:
 The limit, and when to revisit it. `grep -rn "shortcut:" src tests` lists them all,
 so "later" does not quietly become "never"; `/save` names any added in the session.
 A shortcut nobody marked is a bug waiting for its date.
+
+## L. No leftovers
+
+Before a change goes to review, nothing temporary stays in it: mocks and stubs outside
+tests, debug `console.log`, TODO notes, work files. A known limit is a `shortcut:`
+comment (K), not a TODO.
 
 ## Related
 
