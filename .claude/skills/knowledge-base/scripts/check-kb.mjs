@@ -121,7 +121,7 @@ const named = (path) => {
 }
 const slug = (heading) => heading.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-')
 const headings = (note) =>
-  new Set([...(textOf.get(note) ?? '').matchAll(/^#{1,6}\s+(.+?)\s*#*$/gm)].map((match) => slug(match[1])))
+  new Set([...(textOf.get(note) ?? '').matchAll(/^#{1,6}\s+(.+?)\s*#*$|^(.+)\n=+[ \t]*$/gm)].map((match) => slug(match[1] ?? match[2])))
 const decode = (text) => {
   try {
     return decodeURIComponent(text)
@@ -159,9 +159,12 @@ for (const [note, text] of textOf) {
     if (matches.length > 1) ambiguous.push(`${show(note)} -> ${written} could be ${matches.map(show).join(' or ')}`)
     follow(matches[0], anchor, written)
   }
-  const inline = /\]\((?:<([^>\n]+)>|((?:[^()\s]|\([^()\s]*\))+))(?:\s+"[^"\n]*")?\)/g
-  const reference = /^ {0,3}\[[^\]^][^\]]*\]:[ \t]+(?:<([^>\n]+)>|(\S+))/gm
-  for (const [, angled, plain] of [...prose.matchAll(inline), ...prose.matchAll(reference)]) {
+  const inline = /\]\((?:<([^>\n]+)>|((?:[^()\s]|\([^()\s]*\))+))(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\)/g
+  // An "[id]: file" line is a link only where the text uses that id.
+  const definition = /^ {0,3}\[([^\]^][^\]]*)\]:[ \t]+(?:<([^>\n]+)>|(\S+)).*$/gm
+  const used = new Set([...prose.replace(definition, '').matchAll(/\[([^[\]\n]+)\](?!\()/g)].map((match) => loose(match[1])))
+  const defined = [...prose.matchAll(definition)].filter((match) => used.has(loose(match[1]))).map((match) => match.slice(1))
+  for (const [, angled, plain] of [...prose.matchAll(inline), ...defined]) {
     const link = angled ?? plain
     if (/^[a-z][a-z0-9+.-]*:/i.test(link)) continue
     const [path, anchor] = link.split('#').map(decode)

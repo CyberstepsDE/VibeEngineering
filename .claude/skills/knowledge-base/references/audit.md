@@ -20,7 +20,8 @@ Keep the single quotes: a folder name can hold something a shell would run. One 
 
 The first line says how many notes were read out of how many were found. **Put that line at the top of
 the report.** If it is not all of them, say which are missing; a clean result over nothing is worthless.
-The script does not judge: a note without incoming links can be exactly what a diary is made of. The notes
+It reads the common ways of writing a link; a rare one can be missed, so look at the note before you call a link
+broken or a note unlinked. The script does not judge: a note without incoming links can be exactly what a diary is made of. The notes
 that link to nothing either are the ones worth a look.
 
 ## 3. Read

@@ -140,6 +140,21 @@ describe('check-kb --audit on a vault made another way', () => {
     expect(result.out).toContain('Notes no other note links to: 0')
   })
 
+  it('reads a link title in single quotes', () => {
+    const result = check({ 'Home.md': "[Plan](Plan.md 'Our plan')", 'Plan.md': '[home](Home.md)' }, '--audit')
+    expect(result.out).toContain('Notes no other note links to: 0')
+  })
+
+  it('counts a reference definition only where the text uses it', () => {
+    const result = check({ 'Home.md': 'Plain text. [Plan][p] [Two]\n\n[old]: missing.md\n[p]: gone.md\n[two]: lost.md "T"\n' }, '--audit')
+    expect(result.out).toContain('Broken links: 2\n  Home.md -> gone.md\n  Home.md -> lost.md')
+  })
+
+  it('knows a heading underlined with ===', () => {
+    const result = check({ 'Home.md': '[a](Plan.md#our-plan)', 'Plan.md': 'Our plan\n===\n' }, '--audit')
+    expect(result.out).toContain('heading that is not there: 0')
+  })
+
   it('does not open a folder it was told to skip, and refuses a misspelled one', () => {
     const vault = { 'Home.md': '[pay](HR/pay.md)', 'HR/pay.md': '[secret](salary-of-ann.md)' }
     const result = check(vault, '--audit', '--skip', 'HR')
