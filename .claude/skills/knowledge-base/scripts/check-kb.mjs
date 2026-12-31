@@ -20,6 +20,7 @@ try {
 } catch (error) {
   stop(error.message)
 }
+if (options.positionals.length > 1) stop(`One folder at a time, and quote a name with spaces: ${options.positionals.join(' | ')}`)
 const audit = options.values.audit
 const root = resolve(options.positionals[0] ?? '.')
 if (!existsSync(root) || !statSync(root).isDirectory()) stop(`Not a folder: ${root}`)
@@ -28,8 +29,7 @@ if (!existsSync(root) || !statSync(root).isDirectory()) stop(`Not a folder: ${ro
 const loose = (path) => path.normalize('NFC').toLowerCase()
 const skipped = new Set((options.values.skip ?? []).map((folder) => resolve(root, folder)))
 const isSkipped = (path) => [...skipped].some((folder) => (loose(path) + sep).startsWith(loose(folder) + sep))
-// A misspelled name would mean reading what the person asked us not to read.
-for (const folder of skipped) if (!existsSync(folder)) stop(`No such folder to skip: ${folder}`)
+const met = new Set()
 const show = (path) => relative(root, path).split(sep).join('/')
 const isIndex = (path) => basename(path) === 'index.md'
 const isLog = (path) => basename(path) === 'log.md'
@@ -52,7 +52,10 @@ const walk = (dir) => {
   for (const entry of entries) {
     if (entry.name.startsWith('.') || entry.name === 'node_modules') continue
     const path = join(dir, entry.name)
-    if (isSkipped(path)) continue
+    if (isSkipped(path)) {
+      met.add(loose(path))
+      continue
+    }
     // A symbolic link can point at anything on this computer, so it is named and not followed.
     if (entry.isSymbolicLink()) unread.push(`${show(path)} (a symbolic link)`)
     else if (entry.isDirectory()) {
@@ -65,6 +68,9 @@ const walk = (dir) => {
   }
 }
 walk(root)
+// Nothing has been read yet. A misspelled folder, or one named by another path, would mean
+// reading what the person asked us not to read.
+for (const folder of skipped) if (!met.has(loose(folder))) stop(`No such folder to skip in ${root}: ${folder}`)
 
 // 2. Read every note.
 const textOf = new Map()

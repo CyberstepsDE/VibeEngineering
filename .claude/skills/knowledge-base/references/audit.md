@@ -77,6 +77,8 @@ Then ask one question: which of these should I do?
   with dates, reasons and successors, and an `AGENTS.md` (with its `CLAUDE.md`) that describes how THIS vault
   works. Take them from `templates/` and adapt them to its kind of links and properties, without
   `okf_version`: that key says the whole vault follows our rules, and it does not.
+  The checker goes with them as `tools/check-kb.mjs`, and the monthly command in that `AGENTS.md` becomes
+  `node tools/check-kb.mjs --audit .`, with the same `--skip` folders: without `--audit` it would call their own way of linking a fault.
 - Run the measure and the questions again and show before and after. Say which numbers moved only because you
   added files.
 

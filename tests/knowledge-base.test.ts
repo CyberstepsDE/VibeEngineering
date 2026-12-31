@@ -127,9 +127,12 @@ describe('check-kb --audit on a vault made another way', () => {
     expect(result.out).toContain('Read 1 of 1 Markdown notes')
     expect(result.out).toContain('Not opened, as asked: HR')
     expect(result.out).not.toContain('salary')
-    // Either refused (a disk that tells hr from HR) or skipped, never read.
-    expect(check(vault, '--audit', '--skip', 'hr').out).not.toContain('salary')
-    expect(check(vault, '--audit', '--skip', 'Hr-files').code).toBe(2)
+    expect(check(vault, '--audit', '--skip', 'hr').out).toContain('Read 1 of 1 Markdown notes')
+    for (const wrong of [['Hr-files'], ['../HR'], ['HR', 'Payroll']]) {
+      const refused = check(vault, '--audit', '--skip', ...wrong)
+      expect(refused.code).toBe(2)
+      expect(refused.out).not.toContain('salary')
+    }
   })
 
   // Creating a symbolic link needs a special right on Windows.
