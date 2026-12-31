@@ -12,6 +12,10 @@ description: <One sentence: whose knowledge this is, what it covers and who it i
 
 * [<Area>](areas/<area>/index.md) - <what is in it>
 
+# Projects
+
+* [<Project>](projects/<name>/index.md) - <what it should end with>
+
 # How we got here
 
 * [Decisions](decisions/index.md) - what was decided, when, why, and what replaced it

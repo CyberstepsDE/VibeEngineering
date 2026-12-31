@@ -3,10 +3,10 @@
 Read `.claude/skills/grill-me/SKILL.md` first and work the way it says: open by saying the
 request back, ask one question per message with options and your recommendation, bring up what
 they did not think of, and say back what you understood when an answer changes the picture.
-Two things differ: the questions below replace its list, and the summary at the end replaces
-its eight-line brief.
+Three things differ: the questions below replace its list, they come in this order, and the
+summary at the end replaces its eight-line brief.
 
-- **Say how long it takes:** the first part is ten questions, and they may answer "skip" or "I do
+- **Say how long it takes:** the first part is ten questions, one more for a company, and they may answer "skip" or "I do
   not know" to any of them.
 - **Look before you ask.** What you can see for yourself in a folder they named is not a question.
 - **Ask about the last time, not about habits.** "What happened the last time you looked for it?"
@@ -19,10 +19,12 @@ its eight-line brief.
 ## Part one - before anything is built
 
 1. **Whose is it, and who will read it?** Yourself, a team, a company, something else (a course, a
-   family, a club, a book). Who must not see it, or a part of it?
+   family, a club, a book). Who must not see it, or a part of it? What only some may see goes into a
+   second base in a second place: a note cannot keep a secret from somebody who can open the folder.
 2. **Where will it live?** Recommend a new folder of its own, next to the template folder and
-   outside OneDrive and iCloud, where syncing can duplicate or lock files. Never inside the
-   template: that is public code, and this is theirs. Say that you will keep their answers there.
+   outside OneDrive and iCloud: a synced file may not be on the disk when it is needed, and iCloud
+   on Windows can duplicate or damage files. Never inside the template: that is public code, and
+   this is theirs. Say that you will keep their answers there.
 3. **What stays out?** Offer the usual list: passwords, health, pay, other people's private matters,
    contracts. For a company, ask who there decides about personal data before staff or client notes
    go in.
@@ -38,15 +40,13 @@ its eight-line brief.
 8. **Which ONE source do we start with?** Recommend the one that answers most of question 5.
 9. **What are you working on now, and what do you look after all the time?** Work with an end becomes
    a project, the rest an area.
-10. **Which decision do people keep asking about?** What was chosen, what else was possible, why, when,
-   and has it changed since?
+10. **Which decision keeps coming back?** What was chosen, what else was possible, why, when,
+    and has it changed since?
 
-A company also answers: **who approves a decision, and who owns each area?** When two groups may see
-different things, that is two bases in two places. A note cannot keep a secret from somebody who can
-open the folder.
+A company also answers: **who approves a decision, and who owns each area?**
 
 Close with the summary from the template, five lines, and let them correct it. When they say yes, set
-`status: stable`. Nothing is built before that.
+`status: stable`. Nothing else is written before that.
 
 ## Part two - another day, after the first real use
 

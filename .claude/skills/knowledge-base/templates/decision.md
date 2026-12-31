@@ -2,7 +2,7 @@
 type: Decision
 description: <The same in a few words, for index.md>
 status: stable
-date: <YYYY-MM-DD it was decided, or unknown>
+date: <YYYY-MM-DD it was decided; YYYY-MM or YYYY when that is all they know; or unknown>
 recorded: <YYYY-MM-DD it was written down here>
 source: <who decided, and where it was said or written>
 ---
@@ -19,4 +19,4 @@ source: <who decided, and where it was said or written>
 
 ## What follows
 
-<What changes, who has to know, and what would make us look at it again.>
+<What changes, from which day, who has to know, and what would make us look at it again.>

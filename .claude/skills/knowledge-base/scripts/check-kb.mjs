@@ -81,7 +81,9 @@ const frontmatter = (text) => {
 const fieldsOf = new Map([...textOf].map(([note, text]) => [note, frontmatter(text)]))
 
 // 3. Follow every link: [text](file), [text][id] with its "[id]: file" line, and [[wikilinks]].
-// Links written as HTML are not followed.
+// Links written as HTML are not followed. A target is looked up in the list of files found
+// above and never on the disk: on Windows, merely testing a path like \\server\x that
+// somebody put in a note would connect to that server.
 const byName = new Map()
 for (const file of files) {
   const name = basename(file).toLowerCase()
@@ -101,10 +103,12 @@ const decode = (text) => {
 // Exact letter case, because a link that works on this disk may not on another.
 // macOS may store an accented name in a different Unicode form than the link has.
 const exact = new Map([...files, ...folders].map((path) => [path.normalize('NFC'), path]))
+const anyCase = new Set([...exact.keys()].map((path) => path.toLowerCase()))
 const inside = (path) => path === root || (path.startsWith(root + sep) && !show(path).split('/').some((part) => part.startsWith('.')))
 
 const broken = []
 const wrongCase = []
+const outside = []
 const folderLinks = []
 const missingHeading = []
 const ambiguous = []
@@ -129,9 +133,8 @@ for (const [note, text] of textOf) {
     const [path, anchor] = link.split('#').map(decode)
     const wanted = path === '' ? note : path.startsWith('/') ? resolve(join(root, path)) : resolve(dirname(note), path)
     const target = exact.get(wanted.normalize('NFC'))
-    if (!existsSync(wanted)) broken.push(`${show(note)} -> ${link}`)
-    else if (!inside(wanted)) continue
-    else if (!target) wrongCase.push(`${show(note)} -> ${link}`)
+    if (!inside(wanted)) outside.push(`${show(note)} -> ${link}`)
+    else if (!target) (anyCase.has(wanted.normalize('NFC').toLowerCase()) ? wrongCase : broken).push(`${show(note)} -> ${link}`)
     // Obsidian does not open a folder link: it makes an empty note of that name.
     else if (folders.has(target)) folderLinks.push(`${show(note)} -> ${link}`)
     else follow(target, anchor, link)
@@ -161,7 +164,9 @@ for (const [note, targets] of linksOf) {
   for (const target of targets) if (target !== note && incoming.has(target)) incoming.set(target, incoming.get(target) + 1)
 }
 const today = new Date().toISOString().slice(0, 10)
-const isDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
+// Date.parse alone turns 31 February into 3 March.
+const isDay = (value) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value)
 const isStale = (fields) => /^\d{4}-\d{2}-\d{2}/.test(fields?.stale_after ?? '') && fields.stale_after.slice(0, 10) <= today
 const badLogDates = (text) => [...text.matchAll(/^## +(.*)$/gm)].map((match) => match[1].trim()).filter((day) => !isDay(day))
 
@@ -177,7 +182,7 @@ function auditVault() {
     same.set(key, [...(same.get(key) ?? []), show(note)])
   }
   const all = [...textOf.keys()]
-  const noIncoming = all.filter((note) => incoming.get(note) === 0)
+  const noIncoming = all.filter((note) => incoming.get(note) === 0 && !INSTRUCTIONS.has(show(note)))
   const section = (title, lines) => {
     console.log(`\n${title}: ${lines.length}`)
     for (const line of lines.slice(0, 50)) console.log(`  ${line}`)
@@ -188,6 +193,7 @@ function auditVault() {
   section('Links with other upper and lower case than the file', wrongCase)
   section('Links to a folder (Obsidian cannot open them)', folderLinks)
   section('Links to a heading that is not there', missingHeading)
+  section('Links that leave this folder (not checked)', outside)
   section('Links that fit more than one note', ambiguous)
   section('Notes no other note links to', noIncoming.map(show))
   section('Of these, notes that link to nothing either', noIncoming.filter((note) => linksOf.get(note).size === 0).map(show))
@@ -213,6 +219,7 @@ function checkBase() {
       'use a Markdown link': wikilinks,
     }).flatMap(([what, lines]) => lines.filter((line) => !line.startsWith('inbox/')).map((line) => `${what}: ${line}`)),
   ]
+  const review = []
   const add = (what, note) => problems.push(`${what}: ${show(note)}`)
   if (!fieldsOf.get(start)?.okf_version) add('no okf_version', start)
   if (!textOf.has(join(root, 'log.md'))) problems.push('no log.md')
@@ -226,6 +233,7 @@ function checkBase() {
     if (name.startsWith('inbox/') || INSTRUCTIONS.has(name)) continue
     if (!reached.has(note)) add('no path from index.md', note)
     if (isLog(note)) {
+      if (fieldsOf.get(note) !== undefined) add('a log has no frontmatter', note)
       for (const day of badLogDates(text)) problems.push(`log heading is not a date: ${name} -> ${day}`)
       continue
     }
@@ -242,10 +250,14 @@ function checkBase() {
     }
     for (const field of ['type', 'description']) if (!fields[field]) add(`no ${field}`, note)
     if (fields.status && !['draft', 'stable', 'deprecated'].includes(fields.status)) add(`status "${fields.status}" is not draft, stable or deprecated`, note)
-    for (const field of ['date', 'recorded', 'stale_after']) {
-      if (fields[field] && !isDay(fields[field]) && fields[field] !== 'unknown') add(`${field} is not a YYYY-MM-DD date`, note)
+    for (const field of ['recorded', 'checked', 'stale_after']) {
+      if (fields[field] && !isDay(fields[field])) add(`${field} is not a YYYY-MM-DD date`, note)
     }
-    if (isStale(fields)) add('past its stale_after date', note)
+    // People often remember only the month or the year something happened.
+    if (fields.date && fields.date !== 'unknown' && !isDay(fields.date) && !/^\d{4}(-(0[1-9]|1[0-2]))?$/.test(fields.date)) {
+      add('date is not YYYY-MM-DD, YYYY-MM, YYYY or unknown', note)
+    }
+    if (isStale(fields)) review.push(name)
     if (fields.superseded_by) {
       const path = decode(fields.superseded_by)
       const next = exact.get((path.startsWith('/') ? join(root, path) : resolve(dirname(note), path)).normalize('NFC'))
@@ -259,6 +271,8 @@ function checkBase() {
     }
   }
   for (const problem of problems) console.log(problem)
+  if (review.length) console.log(`Past their review date, somebody has to check them: ${review.join(', ')}`)
+  if (outside.length) console.log(`${outside.length} links leave this folder and were not checked, in: ${[...new Set(outside.map((line) => line.split(' -> ')[0]))].join(', ')}`)
   console.log(`Read ${read} of ${found} notes, ${problems.length} problems`)
   process.exitCode = problems.length ? 1 : 0
 }

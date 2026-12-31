@@ -10,6 +10,9 @@ in Obsidian, an agent reads it before it acts, and both can see what holds now, 
 hold, and why it changed. Without the interview, what comes out is a tidy folder tree nobody
 opens.
 
+Paths that start with `rules/` or `.claude/` mean the folder of this template, the others this
+skill's own folder.
+
 ## Rules for the whole job
 
 - **Originals are never moved, renamed, changed or deleted.** You read them and write new
@@ -34,7 +37,8 @@ Ask one thing first, unless they already said it: **do you have notes or a vault
 | --- | --- |
 | Nothing, or only loose documents | Build: the steps below |
 | A vault or a notes folder | Audit: [references/audit.md](references/audit.md) |
-| A base this skill built (`okf_version` in its `index.md`) | Follow its own `AGENTS.md`. An `interview.md` still at `status: draft` means the interview was cut short: go on from its last answer |
+| A base this skill built (`okf_version` in its `index.md`) | Follow its own `AGENTS.md` |
+| A folder with an `interview.md` still at `status: draft` | The interview was cut short: go on from its last answer |
 
 ## Step 1 - the interview
 
@@ -44,7 +48,7 @@ made for this job: one question per message, and each answer saved as soon as it
 ## Step 2 - look, then propose
 
 Take only the ONE source they chose to start with. List what is there, how old it is, what is
-there twice, and what contradicts what. Then show, before you create anything:
+there twice, and what contradicts what. Then show, before you create anything but `interview.md`:
 
 - the areas you suggest, in THEIR words, no more than the first notes need;
 - the first notes, up to ten, each tied to one of the three questions;
@@ -93,7 +97,7 @@ node .claude/skills/knowledge-base/scripts/check-kb.mjs <base>
 
 It finds broken links, notes that are missing from an index or that no path leads to, wrong
 dates and status words, and decisions without a source or with a successor that is not there.
-Fix all of them. It cannot see whether a sentence is true. So test the base the way it will be
+Fix all of them. What it lists as past its review date waits for an answer from the person: ask. It cannot see whether a sentence is true. So test the base the way it will be
 used: a fresh subagent gets only the folder and the three questions from the interview, and
 names the note behind each answer. A question it cannot answer is the next note to write.
 

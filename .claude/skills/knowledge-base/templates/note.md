@@ -15,7 +15,7 @@ checked: <YYYY-MM-DD>
 
 ## History
 
-- <YYYY-MM-DD it changed>: <what was true before>. Recorded <YYYY-MM-DD>, from <source>.
+- <YYYY-MM-DD it changed, or only the month or year if that is all we know>: <what was true before>. Recorded <YYYY-MM-DD>, from <source>.
 
 ## Sources
 

@@ -41,7 +41,7 @@ const BASE = {
   'areas/index.md': '* [Offer](our%20offer%20(2026).md) - D\n',
   'areas/our offer (2026).md': note('checked: 2026-02-01\n', '# Offer\n\n## Price list\n'),
   'decisions/index.md': '* [2](0002-two.md)\n* [1](0001-one.md)\n',
-  'decisions/0001-one.md': decision('status: deprecated\nsuperseded_by: 0002-two.md\n', 'Replaced by [two suppliers](0002-two.md).'),
+  'decisions/0001-one.md': decision('status: deprecated\nsuperseded_by: 0002-two.md\n', 'Replaced by [two suppliers](0002-two.md).').replace('2026-01-05', '2025-11'),
   'decisions/0002-two.md': decision('status: stable\n'),
   'inbox/raw.md': '[anything](nowhere.md) [[at all]]',
 }
@@ -66,17 +66,30 @@ describe('check-kb on a base built here', () => {
     ['a decision without its source', { 'decisions/0002-two.md': decision().replace(/source.*\n/, '') }, 'decision without source: decisions/0002-two.md'],
     ['a decision without the day it was recorded', { 'decisions/0002-two.md': decision().replace(/recorded.*\n/, '') }, 'decision without recorded'],
     ['a status OKF does not know', { 'decisions/0002-two.md': decision('status: accepted\n') }, 'status "accepted"'],
-    ['a date in another form', { 'decisions/0002-two.md': decision().replace('2026-01-05', '5.01.2026') }, 'date is not a YYYY-MM-DD date'],
+    ['a date in another form', { 'decisions/0002-two.md': decision().replace('2026-01-05', '5.01.2026') }, 'date is not YYYY-MM-DD, YYYY-MM, YYYY or unknown'],
     ['a successor that is not there', { 'decisions/0001-one.md': decision('status: deprecated\nsuperseded_by: 0003.md\n') }, 'superseded_by points at nothing'],
     ['a successor the text does not link', { 'decisions/0001-one.md': decision('status: deprecated\nsuperseded_by: 0002-two.md\n') }, 'superseded_by has no link'],
     ['a replaced decision still marked as current', { 'decisions/0001-one.md': decision('superseded_by: 0002-two.md\n', '[two](0002-two.md)') }, 'superseded_by without status: deprecated'],
-    ['a note past its review date', { 'decisions/0002-two.md': decision('stale_after: 2026-01-31\n') }, 'past its stale_after date'],
+    ['a day that does not exist', { 'decisions/0002-two.md': decision().replace('2026-02-01', '2026-02-31') }, 'recorded is not a YYYY-MM-DD date'],
+    ['properties in the log', { 'log.md': '---\ntype: Log\n---\n' + LOG }, 'a log has no frontmatter: log.md'],
     ['a log day in another form', { 'log.md': '## 1 February\n' }, 'log heading is not a date: log.md -> 1 February'],
     ['properties in an index below the start page', { 'decisions/index.md': note('', '[1](0001-one.md) [2](0002-two.md)') }, 'has no frontmatter: decisions/index.md'],
   ])('names %s', (_what, change, expected) => {
     const result = check({ ...BASE, ...change })
     expect(result.out).toContain(expected)
     expect(result.code).toBe(1)
+  })
+
+  it('lists a note past its review date, which is a question and not a fault', () => {
+    const result = check({ ...BASE, 'decisions/0002-two.md': decision('stale_after: 2026-01-31\n') })
+    expect(result.out).toContain('Past their review date, somebody has to check them: decisions/0002-two.md')
+    expect(result.code).toBe(0)
+  })
+
+  it('says which links leave the folder, and does not look at what they point to', () => {
+    const result = check({ ...BASE, 'log.md': LOG + '[a](../../nowhere/x.md)' })
+    expect(result.out).toContain('1 links leave this folder and were not checked, in: log.md')
+    expect(result.code).toBe(0)
   })
 
   it('says when there is no start page', () => {
