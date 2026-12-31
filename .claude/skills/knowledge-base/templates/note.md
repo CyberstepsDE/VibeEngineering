@@ -1,10 +1,22 @@
-# <Topic, in the words people use>
+---
+type: Note
+description: <The answer in one sentence. The same sentence stands in index.md.>
+status: stable
+checked: <YYYY-MM-DD>
+---
 
-<The answer in one to three sentences.>
+# <Topic>
+
+<What is true now, in one to three sentences.>
 
 ## Detail
 
 <Only what a reader needs next. Link to related notes and say why.>
 
-- Source: <file, link, or "said by <role>, <date>">
-- Checked: <YYYY-MM-DD>
+## History
+
+- <YYYY-MM-DD it changed>: <what was true before>. Recorded <YYYY-MM-DD>, from <source>.
+
+## Sources
+
+- <file, link, or "said by <role>, <YYYY-MM-DD>">

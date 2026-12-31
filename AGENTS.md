@@ -16,7 +16,11 @@ what was last worked on. If you have not run it, you do not have enough context 
 act, no matter how obvious the request looks. The one exception is a person's
 first session with this template: when they ask for `/onboarding`, run that
 instead; it checks the tools first and runs `/start` as soon as node, npm,
-git and jq work.
+git and jq work. A second brain (`/knowledge-base`) lives outside this repository and
+needs no `/start` either.
+
+**A skill is a file.** When a skill named here or by the person (`/name`, in Codex
+`$name`) is not in your list, read `.claude/skills/<name>/SKILL.md` and follow it.
 
 When you finish, run `/save`. It writes down what happened so the next session - which
 will remember nothing - can pick up where you left off.
@@ -70,8 +74,8 @@ place it could silently leave out. Five questions, a few lines for a small chang
 **Research a decision, do not recall it.** `/research` compares the options with dated
 sources and ends in one recommendation.
 
-**Not every job is code.** `/knowledge-base` interviews the person and builds a linked
-company or personal knowledge base. `/original-web-design` is the method for anything
+**Not every job is code.** `/knowledge-base` interviews the person and builds an Obsidian
+second brain for a company or for themselves, or audits the one they have. `/original-web-design` is the method for anything
 people look at and comes before the first line of markup; `/superdesign` draws drafts on
 an outside service, so ask before you send it anything. The gates in section 1, the
 sources, the decisions and the lessons hold for all of it; `npm run verify` and

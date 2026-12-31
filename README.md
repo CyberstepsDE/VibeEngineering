@@ -14,12 +14,41 @@ It is not only for software:
 | Build an app | `/grill-me`, then `/cross-review` before each merge |
 | Research a question and decide | `/research` |
 | Make a web page, or improve how one looks | `/original-web-design`; `/superdesign` for drafts on a canvas |
-| Put a company's or your own knowledge and decisions in order | `/knowledge-base` |
+| Get a second brain in Obsidian for a company or for yourself, or have the one you own checked | `/knowledge-base` |
 | Make a text sound like a person wrote it | `/humanizer` |
 | Turn something you do often into a skill | `/skill-shaper` |
 
 You bring the idea. The agent asks you questions about it, writes a short plan,
 and builds it inside this structure, one verified step at a time.
+
+**The shortest way to start:** open Claude Code or Codex on your computer, in the folder
+where you keep your projects, and write:
+
+> Install https://github.com/CyberstepsDE/VibeEngineering and start its onboarding with me.
+
+Add what you want if you already know it, for example "I want a second brain for my
+company" or "check the Obsidian vault I have". The agent does the rest and asks you when it
+needs you.
+
+## For an agent that was given only this address
+
+The person may be new to all of this. Talk in their language, run the commands yourself,
+and say what each one is for.
+
+1. **You need their computer.** In a cloud or web session a clone lands on somebody else's
+   machine. Say so, and ask them to open you on their own computer.
+2. **Git:** `git --version`. Missing on Windows: `winget install --id Git.Git -e --source winget`,
+   then they close the terminal and start you again. Missing on macOS: `xcode-select --install`.
+3. **Say where it will go and wait for a yes:** a new folder in the one you are working in, or
+   another place they name, outside OneDrive and iCloud. Then:
+   `git clone https://github.com/CyberstepsDE/VibeEngineering.git`
+4. **Go on in this same conversation.** Read `AGENTS.md` in the new folder, then
+   `.claude/skills/onboarding/SKILL.md`, and follow it. A skill is a file: you can follow it
+   whether or not your tool lists it. Paths in it start in the new folder.
+5. **Tell them how to come back:** open you inside that folder and type `/onboarding` in Claude
+   Code or `$onboarding` in Codex. The tool then asks whether they trust the folder. Explain
+   what that means here: this template brings hooks, small commands that run by themselves.
+   They are listed in `.claude/settings.json` and `.codex/hooks.json`; the decision is theirs.
 
 ## What is inside
 
@@ -61,7 +90,7 @@ Every tracked file, and why it is there:
 │       ├── cross-review/SKILL.md      - /cross-review: the two review passes on the committed branch
 │       ├── save/SKILL.md              - /save: write down what happened for the next session
 │       ├── research/SKILL.md          - /research: compare options with dated sources, end in one recommendation
-│       ├── knowledge-base/            - /knowledge-base: an interview, then a linked base of knowledge and decisions, with a link checker
+│       ├── knowledge-base/            - /knowledge-base: an interview, then an Obsidian second brain; or the audit of an existing one; with a checker
 │       ├── superdesign/               - design drafts on superdesign.dev (outside service, needs an account there)
 │       ├── original-web-design/       - design from the subject, not from a default look; readability measured
 │       ├── humanizer/                 - /humanizer: rewrite text that sounds like a machine wrote it
@@ -72,7 +101,7 @@ Every tracked file, and why it is there:
 │       ├── improve-codebase-architecture/ - find modules worth deepening
 │       ├── diagnosing-bugs/           - a reproducible failing loop before any theory, then the fix, with a regression test where one can reach the bug
 │       └── THIRD_PARTY.md             - which skills come from other authors, from where, and under which license
-├── .agents                            - a symlink to .claude, so other agent tools find the same config
+├── .agents                            - a symlink to .claude, so Codex lists the same skills (on Windows it can arrive as a text file; the skills then still work by name)
 ├── .codex/hooks.json                  - the same critical-thinking reminder for Codex (trust it once with /hooks)
 ├── .githooks/                         - git hooks for every tool and person, enabled by npm ci in a git checkout
 │   ├── pre-commit                     - scans staged changes for secrets (when gitleaks is installed)
@@ -158,6 +187,8 @@ Claude Code from its [setup page](https://code.claude.com/docs/en/setup). With
 
 ## How to use it, step by step
 
+The agent can do steps 1 to 3 for you, as described above. By hand:
+
 1. **Get a copy onto your machine** with git, one folder per project:
    ```bash
    git clone https://github.com/CyberstepsDE/VibeEngineering.git my-project
@@ -169,7 +200,7 @@ Claude Code from its [setup page](https://code.claude.com/docs/en/setup). With
    clone your new repository; later works too, the agent can connect it for you.
 2. **Open the folder in your AI coding agent.** The project's dependencies are
    installed by the agent, not typed by you.
-3. **Type `/onboarding` the first time** - the agent walks you through the setup
+3. **Type `/onboarding` the first time** (in Codex every skill starts with `$`: `$onboarding`) - the agent walks you through the setup
    and the way of working, one step at a time. After that, **start every session
    with `/start`.** It installs the dependencies (`npm ci`, which also switches on
    the git hooks in `.githooks/`), reads `AGENTS.md`, checks that the project

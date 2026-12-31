@@ -1,12 +1,17 @@
-# <The decision as one sentence>
+---
+type: Decision
+description: <The same in a few words, for index.md>
+status: stable
+date: <YYYY-MM-DD it was decided, or unknown>
+recorded: <YYYY-MM-DD it was written down here>
+source: <who decided, and where it was said or written>
+---
 
-- Status: accepted
-- Date: <YYYY-MM-DD>
-- Source: <who decided, and where it was said or written>
+# <The decision as one sentence>
 
 ## Why
 
-<The situation and the reason. If the reason is not known, say so.>
+<The situation and the reason. If nobody knows the reason, write "reason not known".>
 
 ## What was rejected
 
@@ -14,4 +19,4 @@
 
 ## What follows
 
-<What changes, who has to know, and when to look at it again.>
+<What changes, who has to know, and what would make us look at it again.>

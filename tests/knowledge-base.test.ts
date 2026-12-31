@@ -1,24 +1,24 @@
-// Fixtures for the checker behind /knowledge-base: one clean base that must pass
-// and one of each defect it promises to find.
+// Fixtures for the checker behind /knowledge-base: one clean base that must pass, one of
+// each defect it promises to find, and the audit of a vault that follows none of our rules.
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-const SCRIPT = join(process.cwd(), '.claude/skills/knowledge-base/scripts/check-kb.mjs')
-const DECISION = '# Use one supplier\n\n- Status: accepted\n- Date: 2026-01-05\n- Source: owner, in conversation\n'
+const SKILL = join(process.cwd(), '.claude/skills/knowledge-base')
+const SCRIPT = join(SKILL, 'scripts/check-kb.mjs')
 const made: string[] = []
 
-function check(files: Record<string, string>) {
+function check(files: Record<string, string>, ...flags: string[]) {
   const root = mkdtempSync(join(tmpdir(), 'kb-'))
   made.push(root)
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, name)), { recursive: true })
     writeFileSync(join(root, name), text)
   }
-  const run = spawnSync(process.execPath, [SCRIPT, root], { encoding: 'utf8' })
+  const run = spawnSync(process.execPath, [SCRIPT, ...flags, root], { encoding: 'utf8' })
   return { code: run.status, out: run.stdout + run.stderr }
 }
 
@@ -26,45 +26,100 @@ afterEach(() => {
   for (const root of made.splice(0)) rmSync(root, { recursive: true, force: true })
 })
 
-describe('check-kb', () => {
-  it('accepts a linked base: spaces, folders, anchors, web links, code and the inbox', () => {
-    const result = check({
-      'README.md':
-        '[Clients](areas/clients/) [Offer](<areas/our offer (2026).md>) [Again](areas/our%20offer%20(2026).md#price)\n' +
-        '[Decisions](decisions/README.md) [Web](https://example.com) `[not](a-link.md)`\n\n```\n[nor](this.md)\n```\n',
-      'AGENTS.md': 'rules',
-      'areas/clients/README.md': '[home](../../README.md)',
-      'areas/our offer (2026).md': 'text',
-      'decisions/README.md': '[1](0001-supplier.md)',
-      'decisions/0001-supplier.md': DECISION,
-      'inbox/raw.md': '[anything](nowhere.md)',
-    })
-    expect(result.out).toContain('0 problems')
+const note = (extra = '', body = 'text') => `---\ntype: Note\ndescription: D\n${extra}---\n\n${body}\n`
+const decision = (extra = '', body = 'text') =>
+  note(extra, body).replace('type: Note', 'type: Decision\ndate: 2026-01-05\nrecorded: 2026-02-01\nsource: owner, in conversation')
+const START = '---\nokf_version: "0.3"\n---\n\n'
+const LOG = '# Log\n\n## 2026-02-01\n\n* **Created**: the base.\n'
+const BASE = {
+  'index.md':
+    START +
+    '* [Offer](<areas/our offer (2026).md>) - D\n* [Again](areas/our%20offer%20(2026).md#price-list)\n* [Areas](areas/index.md)\n' +
+    '* [Decisions](/decisions/index.md)\n* [Log](log.md)\n* [Web](https://example.com) `[not](a-link.md)`\n\n```\n[nor](this.md)\n```\n',
+  'log.md': LOG,
+  'AGENTS.md': 'rules',
+  'areas/index.md': '* [Offer](our%20offer%20(2026).md) - D\n',
+  'areas/our offer (2026).md': note('checked: 2026-02-01\n', '# Offer\n\n## Price list\n'),
+  'decisions/index.md': '* [2](0002-two.md)\n* [1](0001-one.md)\n',
+  'decisions/0001-one.md': decision('status: deprecated\nsuperseded_by: 0002-two.md\n', 'Replaced by [two suppliers](0002-two.md).'),
+  'decisions/0002-two.md': decision('status: stable\n'),
+  'inbox/raw.md': '[anything](nowhere.md) [[at all]]',
+}
+
+describe('check-kb on a base built here', () => {
+  it('accepts a linked base: spaces, anchors, root links, web links, code and the inbox', () => {
+    const result = check(BASE)
+    expect(result.out).toContain('Read 9 of 9 notes, 0 problems')
     expect(result.code).toBe(0)
   })
 
-  it('names a broken link', () => {
-    const result = check({ 'README.md': '[gone](areas/gone.md)' })
-    expect(result.out).toContain('broken link: README.md -> areas/gone.md')
-    expect(result.code).toBe(1)
-  })
-
-  it('names a note nothing leads to, even when it links out itself', () => {
-    const result = check({ 'README.md': 'start', 'areas/lost.md': '[home](../README.md)' })
-    expect(result.out).toContain('no path from README.md: areas/lost.md')
-    expect(result.code).toBe(1)
-  })
-
-  it('names a decision without its source', () => {
-    const result = check({
-      'README.md': '[d](decisions/0001-supplier.md)',
-      'decisions/0001-supplier.md': DECISION.replace(/- Source.*\n/, '- Source:\n'),
-    })
-    expect(result.out).toContain('decision without "Source": decisions/0001-supplier.md')
+  it.each<[string, Record<string, string>, string]>([
+    ['a broken link', { 'log.md': LOG + '[gone](areas/gone.md)' }, 'broken link: log.md -> areas/gone.md'],
+    ['a broken reference link', { 'log.md': LOG + '[x][1]\n\n[1]: areas/gone.md\n' }, 'broken link: log.md -> areas/gone.md'],
+    ['a link in the wrong letter case', { 'log.md': LOG + '[x](Decisions/index.md)' }, 'log.md -> Decisions/index.md'],
+    ['a link to a folder', { 'log.md': LOG + '[x](decisions/)' }, 'link the index.md, not the folder: log.md -> decisions/'],
+    ['a missing heading', { 'log.md': LOG + '[x](decisions/index.md#none)' }, 'no such heading: log.md -> decisions/index.md#none'],
+    ['a wikilink', { 'log.md': LOG + '[[0002-two]]' }, 'use a Markdown link: log.md -> [[0002-two]]'],
+    ['a note nothing leads to', { 'areas/lost.md': note() }, 'no path from index.md: areas/lost.md'],
+    ['a note its index does not list', { 'areas/lost.md': note() }, 'not listed in areas/index.md: areas/lost.md'],
+    ['a note without frontmatter', { 'decisions/0002-two.md': 'text' }, 'no frontmatter: decisions/0002-two.md'],
+    ['a decision without its source', { 'decisions/0002-two.md': decision().replace(/source.*\n/, '') }, 'decision without source: decisions/0002-two.md'],
+    ['a decision without the day it was recorded', { 'decisions/0002-two.md': decision().replace(/recorded.*\n/, '') }, 'decision without recorded'],
+    ['a status OKF does not know', { 'decisions/0002-two.md': decision('status: accepted\n') }, 'status "accepted"'],
+    ['a date in another form', { 'decisions/0002-two.md': decision().replace('2026-01-05', '5.01.2026') }, 'date is not a YYYY-MM-DD date'],
+    ['a successor that is not there', { 'decisions/0001-one.md': decision('status: deprecated\nsuperseded_by: 0003.md\n') }, 'superseded_by points at nothing'],
+    ['a successor the text does not link', { 'decisions/0001-one.md': decision('status: deprecated\nsuperseded_by: 0002-two.md\n') }, 'superseded_by has no link'],
+    ['a replaced decision still marked as current', { 'decisions/0001-one.md': decision('superseded_by: 0002-two.md\n', '[two](0002-two.md)') }, 'superseded_by without status: deprecated'],
+    ['a note past its review date', { 'decisions/0002-two.md': decision('stale_after: 2026-01-31\n') }, 'past its stale_after date'],
+    ['a log day in another form', { 'log.md': '## 1 February\n' }, 'log heading is not a date: log.md -> 1 February'],
+    ['properties in an index below the start page', { 'decisions/index.md': note('', '[1](0001-one.md) [2](0002-two.md)') }, 'has no frontmatter: decisions/index.md'],
+  ])('names %s', (_what, change, expected) => {
+    const result = check({ ...BASE, ...change })
+    expect(result.out).toContain(expected)
     expect(result.code).toBe(1)
   })
 
   it('says when there is no start page', () => {
     expect(check({ 'note.md': 'x' }).code).toBe(2)
+  })
+})
+
+describe('check-kb --audit on a vault made another way', () => {
+  it('says how much it read and lists what it found, without our rules', () => {
+    const result = check(
+      {
+        'Home.md': '[[Clients|our clients]] [[Clients#Old]] [[gone]] ![[plan.png]] [[Notes/Same]] [[Twin]]',
+        'Clients.md': '# New\n[[Home]]',
+        'plan.png': '',
+        'Notes/Same.md': 'one text',
+        'Archive/Same.md': 'one text',
+        'Notes/Twin.md': 'a',
+        'Archive/Twin.md': 'b',
+        'Empty.md': '',
+      },
+      '--audit',
+    )
+    expect(result.code).toBe(0)
+    expect(result.out).toContain('Read 7 of 7 Markdown notes, and saw 1 other files')
+    expect(result.out).toContain('Broken links: 1\n  Home.md -> [[gone]]')
+    expect(result.out).toContain('heading that is not there: 1\n  Home.md -> [[Clients#Old]]')
+    expect(result.out).toContain('fit more than one note: 1\n  Home.md -> [[Twin]]')
+    expect(result.out).toMatch(/Exact copies: 1\n {2}(Archive|Notes)\/Same\.md = (Archive|Notes)\/Same\.md/)
+    expect(result.out).toContain('Empty notes: 1\n  Empty.md')
+  })
+
+  it('never calls a folder it read nothing from clean', () => {
+    expect(check({ 'photo.png': '' }, '--audit').code).toBe(2)
+  })
+})
+
+describe('the templates', () => {
+  it('keep the properties the checker asks for', () => {
+    const templates = join(SKILL, 'templates')
+    const bare = new Set(['AGENTS.md', 'CLAUDE.md', 'log.md'])
+    for (const name of readdirSync(templates).filter((file) => file.endsWith('.md') && !bare.has(file))) {
+      const text = readFileSync(join(templates, name), 'utf8')
+      expect(text, name).toMatch(name === 'index.md' ? /^---\nokf_version: "0\.3"\n/ : /^---\ntype: \w+\ndescription: .+\n/)
+    }
   })
 })

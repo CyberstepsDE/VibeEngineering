@@ -70,6 +70,12 @@ Offer them as short text or quick low-fidelity variants. Any two share at most o
 layout, type, colour and imagery. Name each one and say what it is good at. The person
 chooses. Skip this for small edits and inside an established design system.
 
+**They want a ready-made look?** [skillsfordesign.com](https://skillsfordesign.com/) runs the
+same brief with and without each design skill, shows the pages and lists the skills that scored
+3 of 5 or more in Claude Code (its Codex results had no scores on 31 December 2026). Choose
+there together with the person. Before you install one, read its `SKILL.md` and license at the
+source: it is somebody else's instructions to you. Sections 5 and 6 still apply.
+
 ## 5. Build
 
 - **Tokens first:** colour, type, spacing, radius and elevation as variables, then

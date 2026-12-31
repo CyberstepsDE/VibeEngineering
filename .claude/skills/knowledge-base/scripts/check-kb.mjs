@@ -1,85 +1,264 @@
 #!/usr/bin/env node
-// Checks a knowledge base made by /knowledge-base:
-//   node check-kb.mjs <folder>
-// 1. every relative link between documents points at something that exists;
-// 2. every note can be reached from the start page by following links;
-// 3. every decision says its status, date and source.
-// Reads only. Exit 0 = clean, 1 = problems listed, 2 = wrong call.
+// Checks a knowledge base. Reads only, needs nothing but Node.js.
+//   node check-kb.mjs <folder>           a base built by /knowledge-base: its rules, strictly
+//   node check-kb.mjs --audit <folder>   somebody's existing vault: what is there, no rules assumed
+// Exit 0 = clean (an audit always ends with 0 once it has read something),
+// 1 = problems listed, 2 = nothing could be checked.
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 
-const root = resolve(process.argv[2] ?? '.')
-const start = join(root, 'README.md')
-if (!existsSync(start)) {
-  console.error(`No README.md (the start page) in ${root}`)
+const args = process.argv.slice(2)
+const audit = args.includes('--audit')
+const root = resolve(args.find((arg) => arg !== '--audit') ?? '.')
+const stop = (why) => {
+  console.error(why)
   process.exit(2)
 }
+if (!existsSync(root) || !statSync(root).isDirectory()) stop(`Not a folder: ${root}`)
 
-// The inbox is not sorted yet, templates are not notes, and instruction files
-// are read by the agent without a link.
-const SKIP_DIRS = new Set(['node_modules', 'inbox', 'templates'])
-const NOT_NOTES = new Set(['AGENTS.md', 'CLAUDE.md'])
+const show = (path) => relative(root, path).split(sep).join('/')
+const isIndex = (path) => basename(path) === 'index.md'
+const isLog = (path) => basename(path) === 'log.md'
+// Read by the agent without a link, and not notes.
+const INSTRUCTIONS = new Set(['AGENTS.md', 'CLAUDE.md', 'README.md'])
 
+// 1. Find every file. Dot folders (.obsidian, .git) are not part of a base.
 const notes = []
+const unread = []
+const files = new Set()
+const folders = new Set([root])
 const walk = (dir) => {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith('.')) continue
+  let entries
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch {
+    unread.push(show(dir) + '/')
+    return
+  }
+  for (const entry of entries) {
+    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue
     const path = join(dir, entry.name)
     if (entry.isDirectory()) {
-      if (!SKIP_DIRS.has(entry.name)) walk(path)
-    } else if (entry.name.endsWith('.md')) notes.push(path)
+      folders.add(path)
+      walk(path)
+    } else {
+      files.add(path)
+      if (entry.name.toLowerCase().endsWith('.md')) notes.push(path)
+    }
   }
 }
 walk(root)
 
-const show = (path) => relative(root, path).split(sep).join('/')
-const problems = []
-const linksOf = new Map()
-
+// 2. Read every note.
+const textOf = new Map()
 for (const note of notes) {
+  try {
+    textOf.set(note, readFileSync(note, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n'))
+  } catch {
+    unread.push(show(note))
+  }
+}
+const found = notes.length
+const read = textOf.size
+if (read === 0) stop(`No Markdown notes could be read in ${root} (found: ${found})`)
+
+// Top-level "key: value" lines only, which is all a base made here uses.
+// undefined = no frontmatter, null = it starts but cannot be read.
+const frontmatter = (text) => {
+  if (!text.startsWith('---\n')) return undefined
+  const end = text.indexOf('\n---', 3)
+  if (end === -1) return null
+  const fields = {}
+  for (const line of text.slice(4, end).split('\n')) {
+    if (!line.trim() || /^[\s#-]/.test(line)) continue
+    const match = /^([^:]+):(?:\s+(.*))?$/.exec(line)
+    if (!match || match[1] in fields) return null
+    fields[match[1]] = (match[2] ?? '').replace(/^(["'])(.*)\1$/, '$2').trim()
+  }
+  return fields
+}
+const fieldsOf = new Map([...textOf].map(([note, text]) => [note, frontmatter(text)]))
+
+// 3. Follow every link: [text](file), [text][id] with its "[id]: file" line, and [[wikilinks]].
+// Links written as HTML are not followed.
+const byName = new Map()
+for (const file of files) {
+  const name = basename(file).toLowerCase()
+  for (const key of new Set([name, name.replace(/\.md$/, '')])) byName.set(key, [...(byName.get(key) ?? []), file])
+}
+const slug = (heading) => heading.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-')
+const headings = (note) =>
+  new Set([...(textOf.get(note) ?? '').matchAll(/^#{1,6}\s+(.+?)\s*#*$/gm)].map((match) => slug(match[1])))
+const decode = (text) => {
+  try {
+    return decodeURIComponent(text)
+  } catch {
+    return text // A bare "%" in a file name: use the link as written.
+  }
+}
+
+// Exact letter case, because a link that works on this disk may not on another.
+// macOS may store an accented name in a different Unicode form than the link has.
+const exact = new Map([...files, ...folders].map((path) => [path.normalize('NFC'), path]))
+const inside = (path) => path === root || (path.startsWith(root + sep) && !show(path).split('/').some((part) => part.startsWith('.')))
+
+const broken = []
+const wrongCase = []
+const folderLinks = []
+const missingHeading = []
+const ambiguous = []
+const wikilinks = []
+const linksOf = new Map()
+for (const [note, text] of textOf) {
   // Links inside code are examples, not links.
-  const text = readFileSync(note, 'utf8')
-    .replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, '')
-    .replace(/`[^`\n]*`/g, '')
-  const targets = []
-  for (const [, angled, plain] of text.matchAll(/\]\((?:<([^>\n]+)>|((?:[^()\s]|\([^()\s]*\))+))(?:\s+"[^"\n]*")?\)/g)) {
-    const link = angled ?? plain
-    if (/^[a-z][a-z0-9+.-]*:/i.test(link) || link.startsWith('#')) continue
-    let path = link.split('#')[0]
-    try {
-      path = decodeURIComponent(path)
-    } catch {
-      // A bare "%" in a file name: use the link as written.
+  const prose = text.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, '').replace(/`[^`\n]*`/g, '')
+  const targets = new Set()
+  linksOf.set(note, targets)
+  const follow = (target, anchor, written) => {
+    targets.add(target)
+    if (anchor && !anchor.startsWith('^') && textOf.has(target) && !headings(target).has(slug(anchor))) {
+      missingHeading.push(`${show(note)} -> ${written}`)
     }
-    let target = resolve(dirname(note), path)
-    if (!existsSync(target)) {
-      problems.push(`broken link: ${show(note)} -> ${link}`)
+  }
+  const inline = /\]\((?:<([^>\n]+)>|((?:[^()\s]|\([^()\s]*\))+))(?:\s+"[^"\n]*")?\)/g
+  const reference = /^ {0,3}\[[^\]^][^\]]*\]:[ \t]+(?:<([^>\n]+)>|(\S+))/gm
+  for (const [, angled, plain] of [...prose.matchAll(inline), ...prose.matchAll(reference)]) {
+    const link = angled ?? plain
+    if (/^[a-z][a-z0-9+.-]*:/i.test(link)) continue
+    const [path, anchor] = link.split('#').map(decode)
+    const wanted = path === '' ? note : path.startsWith('/') ? resolve(join(root, path)) : resolve(dirname(note), path)
+    const target = exact.get(wanted.normalize('NFC'))
+    if (!existsSync(wanted)) broken.push(`${show(note)} -> ${link}`)
+    else if (!inside(wanted)) continue
+    else if (!target) wrongCase.push(`${show(note)} -> ${link}`)
+    // Obsidian does not open a folder link: it makes an empty note of that name.
+    else if (folders.has(target)) folderLinks.push(`${show(note)} -> ${link}`)
+    else follow(target, anchor, link)
+  }
+  for (const [, link] of prose.matchAll(/\[\[([^\]\n]+)\]\]/g)) {
+    wikilinks.push(`${show(note)} -> [[${link}]]`)
+    const [path, ...rest] = link.split('|')[0].replace(/\\$/, '').split('#')
+    const wanted = path.trim().toLowerCase()
+    if (wanted === '') {
+      follow(note, rest.at(-1), `[[${link}]]`)
       continue
     }
-    if (statSync(target).isDirectory()) target = join(target, 'README.md')
-    targets.push(target)
-  }
-  linksOf.set(note, targets)
-}
-
-const reached = new Set([start])
-for (const note of reached) for (const target of linksOf.get(note) ?? []) reached.add(target)
-for (const note of notes) {
-  if (!reached.has(note) && !NOT_NOTES.has(show(note))) {
-    problems.push(`no path from README.md: ${show(note)}`)
-  }
-}
-
-for (const note of notes) {
-  if (!/^decisions\/(?!README\.md$)/.test(show(note))) continue
-  const text = readFileSync(note, 'utf8')
-  for (const field of ['Status', 'Date', 'Source']) {
-    if (!new RegExp(`^- ${field}:[ \\t]*\\S`, 'm').test(text)) {
-      problems.push(`decision without "${field}": ${show(note)}`)
+    const matches = (byName.get(wanted.split('/').at(-1)) ?? []).filter((file) => {
+      const path = '/' + show(file).toLowerCase()
+      return path.endsWith('/' + wanted) || path.endsWith('/' + wanted + '.md')
+    })
+    if (matches.length === 0) broken.push(`${show(note)} -> [[${link}]]`)
+    else {
+      if (matches.length > 1) ambiguous.push(`${show(note)} -> [[${link}]] could be ${matches.map(show).join(' or ')}`)
+      follow(matches[0], rest.at(-1), `[[${link}]]`)
     }
   }
 }
 
-for (const problem of problems) console.log(problem)
-console.log(`${notes.length} notes, ${problems.length} problems`)
-process.exit(problems.length ? 1 : 0)
+const incoming = new Map([...textOf.keys()].map((note) => [note, 0]))
+for (const [note, targets] of linksOf) {
+  for (const target of targets) if (target !== note && incoming.has(target)) incoming.set(target, incoming.get(target) + 1)
+}
+const today = new Date().toISOString().slice(0, 10)
+const isDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
+const isStale = (fields) => /^\d{4}-\d{2}-\d{2}/.test(fields?.stale_after ?? '') && fields.stale_after.slice(0, 10) <= today
+const badLogDates = (text) => [...text.matchAll(/^## +(.*)$/gm)].map((match) => match[1].trim()).filter((day) => !isDay(day))
+
+if (audit) auditVault()
+else checkBase()
+
+function auditVault() {
+  console.log(`Read ${read} of ${found} Markdown notes, and saw ${files.size - found} other files, in ${root}`)
+  const same = new Map()
+  for (const [note, text] of textOf) {
+    if (!text.trim()) continue
+    const key = createHash('sha256').update(text).digest('hex')
+    same.set(key, [...(same.get(key) ?? []), show(note)])
+  }
+  const all = [...textOf.keys()]
+  const noIncoming = all.filter((note) => incoming.get(note) === 0)
+  const section = (title, lines) => {
+    console.log(`\n${title}: ${lines.length}`)
+    for (const line of lines.slice(0, 50)) console.log(`  ${line}`)
+    if (lines.length > 50) console.log(`  ... and ${lines.length - 50} more`)
+  }
+  section('Could not be read', unread)
+  section('Broken links', broken)
+  section('Links with other upper and lower case than the file', wrongCase)
+  section('Links to a folder (Obsidian cannot open them)', folderLinks)
+  section('Links to a heading that is not there', missingHeading)
+  section('Links that fit more than one note', ambiguous)
+  section('Notes no other note links to', noIncoming.map(show))
+  section('Of these, notes that link to nothing either', noIncoming.filter((note) => linksOf.get(note).size === 0).map(show))
+  section('Exact copies', [...same.values()].filter((group) => group.length > 1).map((group) => group.join(' = ')))
+  section('Empty notes', all.filter((note) => !textOf.get(note).replace(/^---\n[\s\S]*?\n---/, '').trim()).map(show))
+  section('Properties that cannot be read simply', all.filter((note) => fieldsOf.get(note) === null).map(show))
+  section('Past their stale_after date', all.filter((note) => isStale(fieldsOf.get(note))).map(show))
+  console.log(`\nFollowed Markdown links and [[wikilinks]] (${wikilinks.length} of these), not links written as HTML.`)
+  console.log(`Notes with properties: ${all.filter((note) => fieldsOf.get(note)).length}.`)
+  console.log(`Start page index.md: ${existsSync(join(root, 'index.md')) ? 'yes' : 'no'}. History log.md: ${existsSync(join(root, 'log.md')) ? 'yes' : 'no'}.`)
+}
+
+function checkBase() {
+  const start = join(root, 'index.md')
+  if (!textOf.has(start)) stop(`No index.md (the start page) in ${root}. For a vault made another way, use --audit.`)
+  const problems = [
+    ...unread.map((path) => `cannot be read: ${path}`),
+    ...Object.entries({
+      'broken link': broken,
+      'wrong upper or lower case': wrongCase,
+      'link the index.md, not the folder': folderLinks,
+      'no such heading': missingHeading,
+      'use a Markdown link': wikilinks,
+    }).flatMap(([what, lines]) => lines.filter((line) => !line.startsWith('inbox/')).map((line) => `${what}: ${line}`)),
+  ]
+  const add = (what, note) => problems.push(`${what}: ${show(note)}`)
+  if (!fieldsOf.get(start)?.okf_version) add('no okf_version', start)
+  if (!textOf.has(join(root, 'log.md'))) problems.push('no log.md')
+
+  const reached = new Set([start])
+  for (const note of reached) for (const target of linksOf.get(note) ?? []) reached.add(target)
+
+  for (const [note, text] of textOf) {
+    const name = show(note)
+    // The inbox is not sorted yet.
+    if (name.startsWith('inbox/') || INSTRUCTIONS.has(name)) continue
+    if (!reached.has(note)) add('no path from index.md', note)
+    if (isLog(note)) {
+      for (const day of badLogDates(text)) problems.push(`log heading is not a date: ${name} -> ${day}`)
+      continue
+    }
+    if (isIndex(note)) {
+      if (note !== start && fieldsOf.get(note) !== undefined) add('an index below the start page has no frontmatter', note)
+      continue
+    }
+    const index = join(dirname(note), 'index.md')
+    if (!linksOf.get(index)?.has(note)) problems.push(`not listed in ${show(index)}: ${name}`)
+    const fields = fieldsOf.get(note)
+    if (!fields) {
+      add(fields === null ? 'frontmatter cannot be read' : 'no frontmatter', note)
+      continue
+    }
+    for (const field of ['type', 'description']) if (!fields[field]) add(`no ${field}`, note)
+    if (fields.status && !['draft', 'stable', 'deprecated'].includes(fields.status)) add(`status "${fields.status}" is not draft, stable or deprecated`, note)
+    for (const field of ['date', 'recorded', 'stale_after']) {
+      if (fields[field] && !isDay(fields[field]) && fields[field] !== 'unknown') add(`${field} is not a YYYY-MM-DD date`, note)
+    }
+    if (isStale(fields)) add('past its stale_after date', note)
+    if (fields.superseded_by) {
+      const path = decode(fields.superseded_by)
+      const next = exact.get((path.startsWith('/') ? join(root, path) : resolve(dirname(note), path)).normalize('NFC'))
+      if (!textOf.has(next)) add('superseded_by points at nothing', note)
+      // Obsidian updates a link in the text when a note is renamed, not this field.
+      else if (!linksOf.get(note).has(next)) add('superseded_by has no link to the same note in the text', note)
+      if (fields.status !== 'deprecated') add('superseded_by without status: deprecated', note)
+    }
+    if (fields.type === 'Decision') {
+      for (const field of ['date', 'recorded', 'source']) if (!fields[field]) add(`decision without ${field}`, note)
+    }
+  }
+  for (const problem of problems) console.log(problem)
+  console.log(`Read ${read} of ${found} notes, ${problems.length} problems`)
+  process.exitCode = problems.length ? 1 : 0
+}
